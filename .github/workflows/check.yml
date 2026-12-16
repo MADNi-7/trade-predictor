@@ -1,0 +1,23 @@
+name: Check website
+
+# Looks for old prices, broken pages, silent live prices and changes in gold import duty.
+# If something is wrong the run fails, and GitHub emails the owner of the repository.
+on:
+  schedule:
+    - cron: "53 3 * * 1-5"       # 9:23 am in India on weekdays, just after the market opens
+    - cron: "23 8 * * 1-5"       # 1:53 pm in India on weekdays
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: node --test tests/check_site.test.mjs
+      - run: node check_site.mjs

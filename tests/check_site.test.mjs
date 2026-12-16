@@ -1,0 +1,40 @@
+// Makes sure the website check really notices problems.  Run:  node --test tests/check_site.test.mjs
+import assert from "node:assert/strict";
+import test from "node:test";
+import { dutyShift, findProblems } from "../check_site.mjs";
+
+const days = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 9, 1 + i)).toISOString().slice(0, 10));
+const healthy = () => ({
+  missing: [], open: true, now: new Date("2026-12-17T11:45:00+05:30"), setup: {},
+  market: {
+    updated: "2026-12-17T11:41+05:30", list: { shares: Array(5).fill({}) },
+    shares: Array.from({ length: 80 }, (_, i) => ({ symbol: `S${i}`, price: 100 + i, day: 0.01, chance: { 5: 0.48, 10: 0.5, 20: 0.52 } })),
+  },
+  gold: { price: 125_000, history: days.map((day, i) => [day, 125_000 + i * 100]) },
+  fund: days.map((day, i) => [day, (125_000 + i * 100) / 1200]),
+  ticks: { all: 500, shares: new Set(Array.from({ length: 60 }, (_, i) => `S${i}.NS`)), others: new Set() },
+});
+const problemsWhen = change => { const seen = healthy(); change(seen); return findProblems(seen).join(" "); };
+
+test("a healthy website has no problems", () => assert.deepEqual(findProblems(healthy()), []));
+test("missing files are noticed", () => assert.match(problemsWhen(seen => seen.missing.push("style.css")), /style\.css/));
+test("a website without price files is noticed", () => assert.match(problemsWhen(seen => { seen.market = null; }), /could not be read/));
+test("old prices are noticed", () => {
+  assert.match(problemsWhen(seen => { seen.market.updated = "2026-12-17T07:47+05:30"; }), /4\.0 hours old/);
+  assert.equal(problemsWhen(seen => { seen.open = false; seen.market.updated = "2026-12-17T07:47+05:30"; }), "");   // fine when the market is closed
+});
+test("impossible share prices are noticed", () => {
+  assert.match(problemsWhen(seen => { seen.market.shares[3].price = 0; }), /S3/);
+  assert.match(problemsWhen(seen => { seen.market.shares[7].chance[10] = 1.4; }), /S7/);
+  assert.match(problemsWhen(seen => { seen.market.shares.length = 50; }), /Only 50/);
+});
+test("silent live prices are noticed, but only while the market is open", () => {
+  assert.match(problemsWhen(seen => seen.ticks.shares.clear()), /only 0 shares/);
+  assert.equal(problemsWhen(seen => { seen.ticks.shares.clear(); seen.open = false; }), "");
+});
+test("a change in import duty is noticed", () => {
+  const seen = healthy();
+  seen.fund = seen.fund.map(([day, price], i) => [day, i >= 37 ? price * 1.06 / 1.15 : price]);     // duty cut from 15% to 6%
+  assert.ok(dutyShift(seen.gold.history, seen.fund) < -0.07);
+  assert.match(findProblems(seen).join(" "), /Import duty has probably changed/);
+});

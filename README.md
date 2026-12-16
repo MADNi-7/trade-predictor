@@ -84,7 +84,8 @@ Winning often is not the same as making money.
 ## How the gold price is worked out
 
 India imports nearly all its gold, so the price here is: world price in dollars x rupees per dollar x (1 + import duty).
-The duty is 15% since 13 May 2026, and is set in `gold.py`. **If the government changes it, add a line there.** Against
+The duty is 15% since 13 May 2026, and is set in `gold.py`. **If the government changes it, add a line there.** The
+automatic website check compares the price with an Indian gold fund and warns you when that is needed. Against
 the official IBJA closing rate this came within 0.65% on average over 28 days. It is one price for all of India, not for
 one city. City rates differ a little, and GST and making charges are not included.
 
@@ -103,6 +104,7 @@ one city. City rates differ a little, and GST and making charges are not include
 | `make_colab_notebook.py` | Builds that notebook again after you change the code |
 | `app.py` | The server for your PC |
 | `publish.py`, `.github/workflows/publish.yml` | Save the website as plain files, and update the live one by itself |
+| `check_site.mjs`, `.github/workflows/check.yml` | Checks the live website twice on every market day |
 | `static/` | The pages: `js/pages/` has one file for each page, `js/live.js` has the live prices |
 | `tests/` | Checks that the model never sees the future and that the sums are right |
 
@@ -116,6 +118,20 @@ one city. City rates differ a little, and GST and making charges are not include
 - To update by hand, open the Actions tab, choose "Update website", then "Run workflow". GitHub pauses the automatic
   updates if nothing in the repository changes for 60 days; the same page has a button to turn them on again.
 
+## The automatic check
+
+At about 9:23 am and 1:53 pm on every weekday, GitHub looks at the live website like a visitor. It fails, and GitHub
+emails you, if:
+
+- a page or price file is missing, or prices are too old
+- a share has an impossible price or chance
+- live share prices do not arrive while the market is open
+- gold in India moves away from the calculated price, which means import duty has probably changed. Replayed over 2022 to
+  2026, this noticed all three real duty changes within 6 days, with false alarms on 4 of 1,196 days.
+
+It knows about market holidays, because it asks whether NIFTY 50 is trading. To run it yourself, use
+`node check_site.mjs`, or the "Check website" button on the Actions tab.
+
 ## Train it again on Google Colab
 
 1. If you changed the code, run `python make_colab_notebook.py` and push.
@@ -127,6 +143,7 @@ one city. City rates differ a little, and GST and making charges are not include
 
 ```powershell
 python -m unittest discover tests
+node --test tests/check_site.test.mjs
 ```
 
 ## Known limits

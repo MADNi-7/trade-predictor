@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trade check: will it make a profit or a loss?</title>
+  <meta name="description" content="A study project that estimates the chance of a profit on NSE shares, and shows honestly how often it was right.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 12l4-5 3 3 5-7' fill='none' stroke='%23257de0' stroke-width='2'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Will this trade make a profit or a loss?</h1>
+      <p>Pick an Indian share. You will see the chance of a profit after costs, and how much you could gain or lose.</p>
+    </header>
+
+    <form id="form">
+      <label class="field wide">Share
+        <select id="share" required></select>
+      </label>
+      <label class="field">Amount in rupees
+        <input id="amount" type="number" inputmode="numeric" min="1000" max="10000000" step="any" value="10000" required>
+      </label>
+      <fieldset class="field">
+        <legend>Hold for</legend>
+        <div id="holds" class="choices"></div>
+      </fieldset>
+      <button type="submit">Check trade</button>
+    </form>
+    <p id="message" role="alert" hidden></p>
+
+    <section id="result" aria-live="polite" hidden>
+      <p id="share-line" class="quiet"></p>
+      <p class="hero"><strong id="chance"></strong> chance of a profit</p>
+      <p id="verdict"></p>
+      <div id="split" class="split"></div>
+      <p id="similar" class="quiet"></p>
+
+      <h2>How much could you gain or lose?</h2>
+      <dl id="outcomes" class="tiles"></dl>
+      <figure>
+        <figcaption>Price over the last six months, and where it is likely to be when you sell</figcaption>
+        <div id="price-chart" class="chart"></div>
+      </figure>
+    </section>
+
+    <section id="proof" hidden>
+      <h2>Can you trust it?</h2>
+      <p id="proof-intro"></p>
+      <dl id="scores" class="tiles"></dl>
+
+      <h3>When it gave a chance, how often was there really a profit?</h3>
+      <div id="honesty"></div>
+
+      <figure>
+        <figcaption>What ₹1,00,000 would have become, after trading costs</figcaption>
+        <div id="money-chart" class="chart"></div>
+      </figure>
+
+      <h3>Would a fancier model do better?</h3>
+      <div class="scroll"><table id="models"></table></div>
+      <p class="quiet">All four were tested on the same trades. “Error” measures how wrong the chances were, so lower is better.</p>
+    </section>
+
+    <footer class="quiet">
+      A study project, not investment advice. Past results do not tell you what a share will do next.
+      Prices come from Yahoo Finance and may have mistakes. <span id="trained"></span>
+    </footer>
+  </main>
+  <div id="tip" role="status" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

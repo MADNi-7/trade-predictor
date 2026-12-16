@@ -1,0 +1,124 @@
+"""Gets daily share prices from Yahoo Finance and keeps them in data/prices.parquet.
+
+Run this file on its own to refresh every share:  python data.py
+"""
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import quote
+
+import numpy as np
+import pandas as pd
+import requests
+
+ROOT = Path(__file__).parent
+PRICES_FILE = ROOT / "data" / "prices.parquet"
+SHARES = pd.read_csv(ROOT / "shares.csv")
+
+NIFTY, VIX = "^NSEI", "^INDIAVIX"      # market index, and the market "fear" index
+FUND = "NIFTYBEES"                     # a fund that simply holds the NIFTY 50, used for comparison
+START = datetime(2009, 1, 1, tzinfo=timezone.utc)
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+OHLC = ["open", "high", "low", "close"]
+
+
+def _ask_yahoo(symbol, **params):
+    """One request to Yahoo. Returns a table of prices with Indian times as the index."""
+    ticker = symbol if symbol.startswith("^") else f"{symbol}.NS"
+    reply = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(ticker)}",
+                         params=params, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+    reply.raise_for_status()
+    result = reply.json()["chart"]["result"][0]
+    quotes = result["indicators"]["quote"][0]
+    times = pd.to_datetime(result["timestamp"], unit="s", utc=True).tz_convert(IST)
+    prices = pd.DataFrame({k: quotes[k] for k in [*OHLC, "volume"]}, index=times, dtype=float)
+    if "adjclose" in result["indicators"]:
+        prices["adjclose"] = result["indicators"]["adjclose"][0]["adjclose"]
+    return prices
+
+
+def _fill_recent_gaps(symbol, prices):
+    """Yahoo is often a day late with daily rows, so rebuild those from hourly prices."""
+    recent = prices.index[-6:]
+    missing = recent[prices.loc[recent, "close"].isna()]
+    if len(missing):
+        hourly = _ask_yahoo(symbol, range="5d", interval="60m").dropna(subset=["close"])
+        daily = hourly.groupby(hourly.index.normalize().tz_localize(None)).agg(
+            {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"})
+        for day in missing.intersection(daily.index):
+            prices.loc[day, daily.columns] = daily.loc[day]
+    return prices
+
+
+def repair_jumps(prices):
+    """Undo price jumps from company splits and bonus shares that Yahoo did not adjust for.
+
+    NSE does not let a share open more than 20% away from its last close. A bigger
+    overnight jump is therefore a change in what one share stands for, not a real
+    profit or loss. Earlier prices are scaled so that the jump disappears.
+    """
+    prices = prices.copy()
+    overnight = prices["open"] / prices["close"].shift() - 1
+    for i in np.flatnonzero(overnight.abs() > 0.205):
+        day, before = prices.index[i], prices.index[:i]
+        if abs(prices["close"].iloc[i] / prices["open"].iloc[i] - 1) > 0.25:
+            prices.loc[day, OHLC] = prices["close"].iloc[i]       # the opening price itself is wrong
+        prices.loc[before, OHLC] *= prices["open"].iloc[i] / prices["close"].iloc[i - 1]
+    return prices
+
+
+def fetch(symbol, start=START):
+    """Daily prices for one symbol, adjusted for dividends, splits and bonus shares."""
+    prices = _ask_yahoo(symbol, period1=int(start.timestamp()), period2=int(time.time()),
+                        interval="1d", events="div,splits")
+    prices.index = prices.index.normalize().tz_localize(None)
+    prices.index.name = "date"
+    prices = prices[~prices.index.duplicated(keep="last")].sort_index()
+
+    # One factor per day, so that open, high, low and close all allow for dividends.
+    factor = (prices.pop("adjclose") / prices["close"]).ffill()
+    prices = _fill_recent_gaps(symbol, prices)
+    prices[OHLC] = prices[OHLC].mul(factor, axis=0)
+    prices = prices[(prices[OHLC] > 0).all(axis=1)]        # drops empty days and zero prices
+    if not symbol.startswith("^"):
+        prices = repair_jumps(prices[prices["volume"] > 0])
+
+    # Today's row is unfinished until the market has closed (3:30 pm).
+    now = datetime.now(IST)
+    if now.hour * 60 + now.minute < 15 * 60 + 45:
+        prices = prices[prices.index < pd.Timestamp(now.date())]
+    return prices
+
+
+def refresh_all():
+    """Download every share, the two market indexes and the NIFTY 50 fund."""
+    frames, missing = [], []
+    for symbol in [NIFTY, VIX, FUND, *SHARES["symbol"]]:
+        for attempt in range(4):
+            try:
+                frames.append(fetch(symbol).assign(symbol=symbol).reset_index())
+                break
+            except (requests.RequestException, KeyError, TypeError) as error:
+                print(f"{symbol}: {error}")
+                time.sleep(5 * (attempt + 1))
+        else:
+            missing.append(symbol)
+        time.sleep(0.3)
+    if missing:
+        raise SystemExit(f"Could not get prices for: {', '.join(missing)}")
+    table = pd.concat(frames, ignore_index=True)
+    PRICES_FILE.parent.mkdir(exist_ok=True)
+    table.to_parquet(PRICES_FILE, index=False)
+    print(f"Saved {len(table):,} days of prices for {len(frames)} symbols, up to {table['date'].max().date()}")
+
+
+def load():
+    """Saved prices as {symbol: DataFrame}."""
+    table = pd.read_parquet(PRICES_FILE)
+    return {s: t.drop(columns="symbol").set_index("date") for s, t in table.groupby("symbol")}
+
+
+if __name__ == "__main__":
+    refresh_all()

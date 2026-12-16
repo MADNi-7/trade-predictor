@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Trade check: will it make a profit or a loss?</title>
   <meta name="description" content="A study project that estimates the chance of a profit on NSE shares, and shows honestly how often it was right.">
+  <meta property="og:title" content="Will this trade make a profit or a loss?">
+  <meta property="og:description" content="Chances of profit, targets and likely movers for 80 NSE shares, with honest test results. A study project.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 12l4-5 3 3 5-7' fill='none' stroke='%23257de0' stroke-width='2'/></svg>">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -13,6 +15,7 @@
     <header>
       <h1>Will this trade make a profit or a loss?</h1>
       <p>Pick an Indian share. You will see the chance of a profit after costs, and how much you could gain or lose.</p>
+      <p id="updated" class="quiet"></p>
     </header>
 
     <form id="form">
@@ -43,6 +46,19 @@
         <figcaption>Price over the last six months, and where it is likely to be when you sell</figcaption>
         <div id="price-chart" class="chart"></div>
       </figure>
+
+      <h2>What if you sell as soon as it reaches a target?</h2>
+      <p id="sure"></p>
+      <div class="scroll"><table id="targets"></table></div>
+      <p id="targets-note" class="quiet"></p>
+    </section>
+
+    <section id="list" hidden>
+      <h2>Which shares could jump next?</h2>
+      <p id="list-intro"></p>
+      <div class="scroll"><table id="list-table"></table></div>
+      <p id="list-proof"></p>
+      <p id="list-record" class="quiet"></p>
     </section>
 
     <section id="proof" hidden>
@@ -60,7 +76,7 @@
 
       <h3>Would a fancier model do better?</h3>
       <div class="scroll"><table id="models"></table></div>
-      <p class="quiet">All four were tested on the same trades. “Error” measures how wrong the chances were, so lower is better.</p>
+      <p class="quiet">All of them were tested on the same trades. “Error” measures how wrong the chances were, so lower is better.</p>
     </section>
 
     <footer class="quiet">

@@ -1,8 +1,10 @@
-"""Would a fancier model do better? Tests three kinds on the same unseen years.
+"""Would a fancier model do better? Tests several kinds on the same unseen years.
 
-  simple         logistic regression, the one the app uses
+  usual          no model: the same chance for every share
+  simple         logistic regression, kept careful
+  simple, free   logistic regression, allowed to trust what it finds
   trees          gradient boosted trees
-  deep learning  three GRU neural networks, averaged, that read the last 60 days in order
+  deep           three GRU neural networks, averaged, that read the last 60 days in order
 
 Run:  python compare_models.py practice     (used for choosing the model)
       python compare_models.py exam         (only looked at after the choice was made)
@@ -20,9 +22,12 @@ from sklearn.metrics import log_loss, roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
 import data
-from features import HOLDS
-from model import limit_extremes, predict
-from train import EXAM_YEARS, MODEL_DIR, PRACTICE_YEARS, build_table, fit, split
+from features import DAY_QUESTIONS, HOLDS
+from model import chance, limit_extremes
+from train import CAREFUL, EXAM_YEARS, FREE, MODEL_DIR, PRACTICE_YEARS, build_table, fit_chance, split
+
+# Each yes-or-no question, and how many days it takes to know the answer.
+QUESTIONS = {**{f"profit_{hold}": hold for hold in HOLDS}, **{question: 1 for question in DAY_QUESTIONS}}
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DAYS_SEEN = 60
@@ -39,24 +44,23 @@ class Gru(torch.nn.Module):
     def __init__(self):
         super().__init__()
         self.gru = torch.nn.GRU(len(DAILY), 64, batch_first=True)
-        self.end = torch.nn.Sequential(torch.nn.Dropout(0.3), torch.nn.Linear(64, len(HOLDS)))
+        self.end = torch.nn.Sequential(torch.nn.Dropout(0.3), torch.nn.Linear(64, len(QUESTIONS)))
 
     def forward(self, days):
         return self.end(self.gru(days)[0][:, -1])
 
 
-def deep_predictions(table, year, networks=3, epochs=4, batch=1024):
-    """Chance of profit for one test year, from networks trained only on trades finished before it."""
+def deep_chances(table, year, networks=3, epochs=4, batch=1024):
+    """Chances for one test year, from networks trained only on what was finished before it."""
     start, end = pd.Timestamp(year, 1, 1), pd.Timestamp(year + 1, 1, 1)
     enough_history = (table.groupby("symbol").cumcount() >= DAYS_SEEN - 1).to_numpy()
-    finished = np.column_stack([table[f"sell_date_{h}"] < start for h in HOLDS])
-    profit = np.column_stack([table[f"result_{h}"] > 0 for h in HOLDS])
+    finished = np.column_stack([table[f"sell_date_{days}"] < start for days in QUESTIONS.values()])
     train = np.flatnonzero(enough_history & finished.any(axis=1))
     test = np.flatnonzero(enough_history & (table["date"] >= start) & (table["date"] < end))
 
     scaler = StandardScaler().fit(table.loc[train, DAILY].to_numpy())
     daily = torch.tensor(limit_extremes(scaler.transform(table[DAILY].to_numpy())), dtype=torch.float32, device=DEVICE)
-    answers = torch.tensor(profit, dtype=torch.float32, device=DEVICE)
+    answers = torch.tensor(table[list(QUESTIONS)].fillna(0).to_numpy(), dtype=torch.float32, device=DEVICE)
     known = torch.tensor(finished, dtype=torch.float32, device=DEVICE)
     train_rows, test_rows = torch.tensor(train, device=DEVICE), torch.tensor(test, device=DEVICE)
     window = torch.arange(-DAYS_SEEN + 1, 1, device=DEVICE)
@@ -76,29 +80,30 @@ def deep_predictions(table, year, networks=3, epochs=4, batch=1024):
         net.eval()
         with torch.no_grad():
             total += torch.cat([torch.sigmoid(net(daily[rows[:, None] + window])) for rows in test_rows.split(4096)])
-    return pd.DataFrame((total / networks).cpu().numpy(), index=test, columns=list(HOLDS))
+    return pd.DataFrame((total / networks).cpu().numpy(), index=test, columns=list(QUESTIONS))
 
 
 def compare(table, columns, years):
-    parts = {hold: [] for hold in HOLDS}
+    parts = {question: [] for question in QUESTIONS}
     for year in years:
-        deep = deep_predictions(table, year)
-        for hold in HOLDS:
-            train, test = split(table, hold, year)
+        deep = deep_chances(table, year)
+        for question, days in QUESTIONS.items():
+            train, test = split(table, days, year)
             test = test[test.index.isin(deep.index)]
-            profit = train[f"result_{hold}"] > 0
-            parts[hold].append(pd.DataFrame({
-                "profit": test[f"result_{hold}"] > 0,
-                "usual": profit.mean(),                  # no model: the same chance for every trade
-                "simple": predict(fit(train, columns, hold), test)["chance"],
-                "trees": new_trees().fit(train[columns].to_numpy(), profit).predict_proba(test[columns].to_numpy())[:, 1],
-                "deep": deep.loc[test.index, hold]}))
+            answer = train[question]
+            parts[question].append(pd.DataFrame({
+                "answer": test[question],
+                "usual": answer.mean(),
+                "simple": chance(fit_chance(train, columns, question, CAREFUL), test),
+                "simple, free": chance(fit_chance(train, columns, question, FREE), test),
+                "trees": new_trees().fit(train[columns].to_numpy(), answer).predict_proba(test[columns].to_numpy())[:, 1],
+                "deep": deep.loc[test.index, question]}))
     scores = {}
-    for hold, rows in ((hold, pd.concat(p)) for hold, p in parts.items()):
-        scores[hold] = {name: {"right": float(((rows[name] > 0.5) == rows["profit"]).mean()),
-                               "auc": float(roc_auc_score(rows["profit"], rows[name])),
-                               "log_loss": float(log_loss(rows["profit"], rows[name]))}
-                        for name in ("usual", "simple", "trees", "deep")}
+    for question, rows in ((question, pd.concat(p)) for question, p in parts.items()):
+        scores[question] = {name: {"right": float(((rows[name] > 0.5) == rows["answer"]).mean()),
+                                   "auc": float(roc_auc_score(rows["answer"], rows[name])),
+                                   "log_loss": float(log_loss(rows["answer"], rows[name]))}
+                            for name in rows.columns.drop("answer")}
     return scores
 
 
@@ -109,7 +114,7 @@ if __name__ == "__main__":
     scores = compare(table, columns, {"practice": PRACTICE_YEARS, "exam": EXAM_YEARS}[stage])
     MODEL_DIR.mkdir(exist_ok=True)
     (MODEL_DIR / f"comparison_{stage}.json").write_text(json.dumps(scores, indent=1), encoding="utf-8")
-    for hold, models in scores.items():
-        print(f"\n{HOLDS[hold]}  (lower error is better)")
+    for question, models in scores.items():
+        print(f"\n{question}  (lower error is better)")
         for name, s in models.items():
-            print(f"  {name:7s} right {s['right']:.1%}   AUC {s['auc']:.3f}   error {s['log_loss']:.4f}")
+            print(f"  {name:13s} right {s['right']:.1%}   AUC {s['auc']:.3f}   error {s['log_loss']:.4f}")

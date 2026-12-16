@@ -1,18 +1,16 @@
 """Saves the whole website as plain files in site/, ready for GitHub Pages.
 
-GitHub runs this every weekday evening: see .github/workflows/publish.yml.
+GitHub runs this every 12 hours: see .github/workflows/publish.yml.
 """
 import json
 import shutil
 import time
 
-import requests
-
-from app import NAMES, setup_answer, share_answer
+from app import NAMES, NO_PRICES, list_answer, setup_answer, share_answer
 from data import ROOT
 
 SITE = ROOT / "site"
-MOST_MISSING = 8        # if more shares than this fail, stop and leave yesterday's website up
+MOST_MISSING = 8        # if more shares than this fail, stop and leave the old website up
 
 
 def save(path, answer):
@@ -23,8 +21,8 @@ def save(path, answer):
 def answer_for(symbol):
     for wait in (5, 15, 0):
         try:
-            return share_answer(symbol)
-        except (requests.RequestException, KeyError, TypeError, IndexError, ValueError) as error:
+            return share_answer(symbol, "this run")
+        except NO_PRICES as error:
             print(f"{symbol}: {error}")
             time.sleep(wait)
     return None
@@ -42,5 +40,6 @@ if __name__ == "__main__":
         time.sleep(0.3)
     if len(NAMES) - len(ready) > MOST_MISSING:
         raise SystemExit(f"Only {len(ready)} of {len(NAMES)} shares worked, so the website was not updated.")
+    save(SITE / "api" / "list.json", list_answer(ready, "this run"))
     save(SITE / "api" / "setup.json", setup_answer(ready))
     print(f"Website saved with {len(ready)} shares.")

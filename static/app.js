@@ -161,11 +161,16 @@ function weekdaysAfter(iso, count) {
   return days;
 }
 
-/** share = {name, history: [[date, price]], holds: {days: {chance, bad, middle, good}}} */
+/** Today's date in India, as 2026-12-16. */
+const todayInIndia = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
+/** share = {symbol, name, history: [[date, price]], holds: {days: {chance, bad, middle, good, targets, sure}}} */
 function showResult(share, hold, amount) {
   const { chance, bad, middle, good } = share.holds[hold];
   const [priceDate, price] = share.history.at(-1);
-  $("share-line").textContent = `${share.name}, ₹${price.toLocaleString("en-IN", { maximumFractionDigits: 2 })} at the close on ${niceDate(priceDate)}`;
+  $("share-line").replaceChildren(
+    `${share.name}, ₹${price.toLocaleString("en-IN", { maximumFractionDigits: 2 })} at the close on ${niceDate(priceDate)}. `,
+    make("a", { href: `https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(share.symbol)}`, target: "_blank", rel: "noopener" }, "Live price on NSE"));
   $("chance").textContent = percent(chance);
   $("verdict").textContent =
     (chance < 0.45 ? "A loss is more likely than a profit." : chance > 0.55 ? "A profit is more likely than a loss." : "That is close to a coin flip.")
@@ -182,7 +187,7 @@ function showResult(share, hold, amount) {
   $("split").setAttribute("role", "img");
   $("split").setAttribute("aria-label", `Profit ${percent(profit)}, loss ${percent(1 - profit)}`);
 
-  const past = setup.report[hold].by_chance.find(group => group.low <= chance && chance < group.high);
+  const past = setup.report.holds[hold].by_chance.find(group => group.low <= chance && chance < group.high);
   $("similar").textContent = past && past.trades >= ENOUGH_TRADES
     ? `In the test years, ${percent(past.happened)} of the ${whole.format(past.trades)} trades with a score like this one made a profit.`
     : "Too few trades in the test years had a score like this one to judge it.";
@@ -203,10 +208,59 @@ function showResult(share, hold, amount) {
     range: { color: "var(--blue)", start: dates.length - 1, bad: spread(bad), middle: spread(middle), good: spread(good) },
   });
   $("price-chart").append(tableView(["Date", "Closing price"], [...share.history].reverse().map(([date, close]) => [niceDate(date), format(close)])));
+  showTargets(share.holds[hold], hold, amount);
+}
+
+function showTargets({ targets, sure }, hold, amount) {
+  const period = setup.holds[hold];
+  const usual = 0.95 * sure.target + 0.05 * sure.missed;
+  $("sure").textContent = sure.target > 0
+    ? `A 95% chance is possible only if you sell at a tiny gain of ${rupees.format(amount * sure.target)} (${percent(sure.target, 2)}). But the 1 trade in 20 that misses it would lose about ${rupees.format(amount * -sure.missed)}, so the average trade ${usual < 0 ? "still loses" : "makes only"} ${rupees.format(amount * Math.abs(usual))}.`
+    : `No target has a 95% chance here. Within ${period}, even a tiny gain is missed more than 1 time in 20 once costs are paid.`;
+  $("targets").replaceChildren(...table(["Sell when you are up", "Chance of getting there", "If missed, on average", "Average trade"],
+    targets.map(({ target, chance, missed }) => [
+      `${percent(target)} (${rupees.format(amount * target)})`, percent(chance),
+      signedRupees(amount * missed), signedRupees(amount * (chance * target + (1 - chance) * missed))])));
+  const test = setup.report.holds[hold].targets.by_chance.find(group => group.low <= targets[0].chance && targets[0].chance < group.high);
+  $("targets-note").textContent = "All amounts are after costs. A high chance is not the same as a profit: small gains are common, but the misses cost more."
+    + (test ? ` In the test years, targets given a chance of ${percent(test.low)} to ${percent(test.high)} were reached ${percent(test.happened)} of the time.` : "");
+}
+
+/** list = {after, shares: [{symbol, name, price, jumped, dropped, ended_higher}], record} */
+function showList(list) {
+  const [day] = weekdaysAfter(list.after, 1), jump = percent(setup.jump), test = setup.report.day;
+  $("list-intro").textContent = `${day === todayInIndia() ? "For today" : "For the next market day"}, ${niceDate(day, { weekday: "long", day: "numeric", month: "long" })}. `
+    + `These five have the best chance of going up ${jump} or more at some point in the day, counted from the opening price.`;
+  const [head, body] = table(["Share", "Last close", `Up ${jump} or more`, `Down ${jump} or more`, "Ends the day higher"],
+    list.shares.map(share => [
+      make("button", { type: "button", className: "link", onclick: () => checkShare(share.symbol) }, share.name),
+      `₹${share.price.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`, percent(share.jumped), percent(share.dropped), percent(share.ended_higher)]));
+  $("list-table").replaceChildren(head, body);
+  $("list-proof").textContent = `They are jumpy, not safe: they are also more likely than others to fall. `
+    + `On ${whole.format(test.days)} test days, shares on this list went up ${jump} or more ${percent(test.list.jumped)} of the time (any share: ${percent(test.all.jumped)}). `
+    + `They also fell ${jump} or more ${percent(test.list.dropped)} of the time, and ended the day higher only ${percent(test.list.ended_higher)} of the time.`;
+  const record = list.record;
+  $("list-record").textContent = record
+    ? `Live results so far, after ${record.days} market ${record.days === 1 ? "day" : "days"}: ${record.listed_jumped} of ${record.listed} listed shares went up ${jump} or more. For any share it was ${percent(record.any_share)}.`
+    + (record.days < 20 ? " That is too few days to judge." : "")
+    : "Live results will appear here after the first full market day.";
+  $("list").hidden = false;
+}
+
+function checkShare(symbol) {
+  $("share").value = symbol;
+  $("form").requestSubmit();
+  scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+function showUpdated() {
+  const time = new Date(setup.updated), hours = (Date.now() - time) / 36e5;
+  $("updated").textContent = `Updated ${time.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })} India time. `
+    + (hours > 26 ? "These prices are old: the automatic update may have stopped." : "New prices and chances every 12 hours.");
 }
 
 function showProof(hold) {
-  const test = setup.report[hold], models = setup.comparison[hold];
+  const test = setup.report.holds[hold], models = setup.comparison[`profit_${hold}`];
   $("proof").hidden = false;                                // a hidden chart has no width to draw in
   const better = test.right_range[0] > test.usual_answer_right;
   $("proof-intro").textContent =
@@ -244,7 +298,7 @@ function showProof(hold) {
     make("p", { className: "quiet" }, `Per trade, the model's favourites earned ${percent(Math.abs(test.picks_vs_all), 2)} ${test.picks_vs_all < 0 ? "less" : "more"} than the average share. `
       + (from < 0 && to > 0 ? `That could easily be luck: the likely range is ${signedPercent(from, 2)} to ${signedPercent(to, 2)}.` : `The likely range is ${signedPercent(from, 2)} to ${signedPercent(to, 2)}.`)));
 
-  const names = { usual: "No model, the usual answer", simple: "Simple model, used here", trees: "Boosted trees", deep: "Deep learning (GRU)" };
+  const names = { usual: "No model, the usual answer", simple: "Simple model, used here", "simple, free": "Simple model, less careful", trees: "Boosted trees", deep: "Deep learning (GRU)" };
   $("models").replaceChildren(...table(["Model", "Right", "AUC (0.5 is guessing)", "Error"],
     Object.entries(names).map(([key, name]) => [name, percent(models[key].right, 1), models[key].auc.toFixed(3), models[key].log_loss.toFixed(4)])));
 }
@@ -270,7 +324,7 @@ $("form").addEventListener("submit", async event => {
   $("result").classList.add("waiting");
   try {
     const asked = $("share").value;
-    const share = await load(`api/share/${encodeURIComponent(asked)}.json`);
+    const share = { symbol: asked, ...await load(`api/share/${encodeURIComponent(asked)}.json`) };
     if (asked !== $("share").value) return;                 // another share was picked while this one was loading
     $("result").hidden = false;
     showResult(share, chosenHold(), Number($("amount").value));
@@ -304,7 +358,9 @@ load("api/setup.json").then(answer => {
   $("holds").append(...Object.entries(setup.holds).map(([days, name]) =>
     make("label", {}, make("input", { type: "radio", name: "hold", value: days, checked: days === "10" }), name)));
   $("trained").textContent = `The model has learnt from prices up to ${niceDate(setup.trained_up_to)}.`;
+  showUpdated();
   showProof(chosenHold());
+  load("api/list.json").then(showList).catch(error => console.error(error));   // the rest of the page works without the list
 }).catch(error => {
   console.error(error);
   fail("The page could not load its data. Please refresh to try again.");

@@ -13,7 +13,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import data
 import features
-from model import predict
+from model import chance, nearly_sure_target, reach_target
 
 
 def made_up_prices(days=400, seed=1):
@@ -41,12 +41,38 @@ class TradeResult(unittest.TestCase):
         result = features.make_outcomes(share, hold=5)
         expected = share["close"].iloc[105] / share["open"].iloc[101] - 1 - features.TRADE_COST
         self.assertAlmostEqual(result["result"].iloc[100], expected)
+        self.assertEqual(result["profit"].iloc[100], float(expected > 0))
         self.assertEqual(result["sell_date"].iloc[100], share.index[105])
 
     def test_unfinished_trades_have_no_result(self):
         result = features.make_outcomes(made_up_prices(), hold=5)["result"]
         self.assertTrue(result.iloc[-5:].isna().all())
         self.assertTrue(result.iloc[:-5].notna().all())
+
+
+class Targets(unittest.TestCase):
+    def test_best_price_is_the_highest_point_between_buying_and_selling(self):
+        share = made_up_prices()
+        best = features.make_outcomes(share, hold=5)["best"].iloc[100]
+        self.assertAlmostEqual(best, share["high"].iloc[101:106].max() / share["open"].iloc[101] - 1)
+
+    def test_higher_targets_are_harder_to_reach(self):
+        numbers = {"targets": {"height": [0.1, 1, 5], "reached": [0.99, 0.6, 0.1], "missed": [-4, -2, -1]}}
+        chances = [reach_target(numbers, 0.015, target)[0] for target in (0.005, 0.01, 0.02, 0.05)]
+        self.assertEqual(chances, sorted(chances, reverse=True))
+        sure = nearly_sure_target(numbers, 0.015)
+        self.assertAlmostEqual(reach_target(numbers, 0.015, sure)[0], 0.95)
+
+
+class DailyList(unittest.TestCase):
+    def test_jumps_and_drops_are_measured_from_the_next_opening_price(self):
+        days = pd.bdate_range("2026-01-01", periods=3, name="date")
+        share = pd.DataFrame({"open": [100, 100, 100], "high": [101, 102, 101], "low": [99, 99, 97.9],
+                              "close": [100, 100.5, 98], "volume": 1e6}, index=days)
+        answers = features.make_day_outcomes(share)
+        self.assertEqual(answers.iloc[0].to_dict(), {"jumped": 1, "dropped": 0, "ended_higher": 1})
+        self.assertEqual(answers.iloc[1].to_dict(), {"jumped": 0, "dropped": 1, "ended_higher": 0})
+        self.assertTrue(answers.iloc[2].isna().all())                  # that day has not happened yet
 
 
 @unittest.skipUnless(importlib.util.find_spec("sklearn"), "scikit-learn is only needed for training")
@@ -72,12 +98,12 @@ class Training(unittest.TestCase):
         from sklearn.pipeline import make_pipeline
         from sklearn.preprocessing import FunctionTransformer, StandardScaler
         from model import limit_extremes
-        from train import fit
+        from train import fit_chance
         rows = self.table[self.table["result_10"].notna()]
         x = rows[self.columns].to_numpy()
         original = make_pipeline(StandardScaler(), FunctionTransformer(limit_extremes), LogisticRegression(C=1e-4, max_iter=500))
-        expected = original.fit(x, rows["result_10"] > 0).predict_proba(x)[:, 1]
-        np.testing.assert_allclose(predict(fit(rows, self.columns, 10), rows)["chance"], expected)
+        expected = original.fit(x, rows["profit_10"]).predict_proba(x)[:, 1]
+        np.testing.assert_allclose(chance(fit_chance(rows, self.columns, "profit_10", 1e-4), rows), expected)
 
 
 class PriceRepair(unittest.TestCase):

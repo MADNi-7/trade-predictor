@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "15 11 * * 1-5"      # 4:45 pm in India on weekdays, after the market has closed
+    - cron: "17 2,14 * * *"      # every 12 hours: 7:47 am (before the market opens) and 7:47 pm in India
   workflow_dispatch:             # adds a "Run workflow" button on GitHub
 
 permissions:

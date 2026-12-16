@@ -4,7 +4,9 @@ Pick an Indian share, an amount and a holding time. The app shows:
 
 - the chance that the trade ends in a profit after costs
 - how much you could gain or lose, as a range that 8 in 10 similar trades should stay inside
-- how often it was right on years it had never seen
+- the chance of reaching a target, if you sell as soon as the share gets there
+- the five shares most likely to jump 2% or more on the next market day
+- how often all of this was right on years it had never seen
 
 It is a study project, not investment advice.
 
@@ -36,13 +38,39 @@ Tested on 2021 to 2026. To predict each year, it learnt only from trades that ha
 | 2 weeks | 51.0% | 50.3% | 80.1% |
 | 1 month | 50.7% | 53.3% | 80.2% |
 
+**Selling early, at a target (held for up to 1 month)**
+
+| Sell when you are up | Model said | Really happened | Average trade |
+|---|---|---|---|
+| 1% | 86.2% | 85.9% | -0.18% |
+| 2% | 76.7% | 76.4% | -0.01% |
+| 5% | 51.5% | 51.5% | +0.44% |
+| 10% | 24.8% | 23.5% | +0.84% |
+
+**The daily list of five shares (1,469 days)**
+
+| On the next day, the share | On the list | Any share |
+|---|---|---|
+| went up 2% or more at some point | 37.0% | 18.8% |
+| fell 2% or more at some point | 41.8% | 20.4% |
+| ended higher than it opened | 43.2% | 46.4% |
+
 - **Profit or loss is close to a coin flip.** The model was not clearly better than always giving the usual answer.
 - **The range of gains and losses is dependable overall.** It aimed for 80% and got 80%. It is a little too narrow for
   calm shares (about 75% stayed inside) and a little too wide for jumpy ones (about 85%).
 - **Short trades lose to costs.** After costs, the average 1-week trade lost 0.10%, while the average 1-month trade
   made 1.12%.
-- **Fancier models did not help.** Boosted trees and deep learning (GRU) were compared on 2015 to 2020, and the simple
-  model had the lowest error for all three holding times. That is why the app uses it.
+- **Target chances are very dependable.** They were within about 2 points of what really happened.
+- **The list finds jumpy shares, not safe ones.** They are twice as likely as any other share to jump, and
+  also twice as likely to fall.
+- **Fancier models did not help.** Boosted trees and deep learning (GRU) were compared on 2015 to 2020. For profit or
+  loss the simple model had the lowest error for all three holding times, and for daily jumps it was almost as good.
+
+### Why it does not promise a 95% chance of profit
+
+Nobody can do that honestly. A 95% chance is possible only by selling at a tiny gain: from 2015 to 2026, a share held
+for up to 1 month reached +0.1% after costs 95.1% of the time. But the trades that missed lost 9.1% on average, so the
+average trade still lost 0.35%. Winning often is not the same as making money.
 
 ## Files
 
@@ -58,14 +86,15 @@ Tested on 2021 to 2026. To predict each year, it learnt only from trades that ha
 | `make_colab_notebook.py` | Builds that notebook again after you change the code |
 | `app.py`, `static/` | The web app |
 | `publish.py` | Saves the whole website as plain files for GitHub Pages |
-| `.github/workflows/publish.yml` | Makes GitHub update the live website every weekday after the market closes |
+| `.github/workflows/publish.yml` | Makes GitHub update the live website every 12 hours |
 | `tests/` | Checks that the model never sees the future and that profits are worked out correctly |
 
 ## Train it again on Google Colab
 
 1. If you changed the code, run `python make_colab_notebook.py`.
-2. Open https://colab.research.google.com, choose Upload, and pick `train_on_colab.ipynb`.
-3. Choose Runtime, then Run all. It downloads `trained_model.zip` at the end.
+2. Push the code, then open
+   [the notebook in Colab](https://colab.research.google.com/github/MADNi-7/trade-predictor/blob/main/train_on_colab.ipynb).
+3. Choose Runtime, then Run all. It takes about 20 minutes and downloads `trained_model.zip` at the end.
 4. Unpack that file into the `models` folder, then start the app again. To update the live website, push the new files.
 
 ## Run the checks
@@ -76,9 +105,12 @@ python -m unittest discover tests
 
 ## The live website
 
-GitHub gets new prices, works out the answers for all 80 shares and updates the website at about 4:45 pm India time on
-weekdays. To update it by hand, open the Actions tab, choose "Update website", then "Run workflow". GitHub pauses the
-daily update if nothing in the repository changes for 60 days; the same page has a button to turn it on again.
+Every 12 hours, at about 7:47 am and 7:47 pm in India, GitHub gets new prices, works out the answers for all 80 shares
+and updates the website. The morning update is ready before the market opens at 9:15 am. GitHub can start a few minutes
+late. The site shows closing prices, with a link to the live price on NSE.
+
+To update it by hand, open the Actions tab, choose "Update website", then "Run workflow". GitHub pauses the automatic
+updates if nothing in the repository changes for 60 days; the same page has a button to turn them on again.
 
 ## Known limits
 
@@ -87,4 +119,6 @@ daily update if nothing in the repository changes for 60 days; the same page has
 - Yahoo Finance is an unofficial source, meant for personal use. Prices can be wrong or late. Jumps from company splits and bonus shares that
   Yahoo missed (Vedanta, Tata Motors, Trent, Adani Enterprises) are repaired in `data.py`.
 - The model sees only prices, trading volume, the NIFTY 50 and India VIX. It knows nothing about news or company results.
-- In India, giving buy or sell tips to the public needs SEBI registration. Keep this for study and practice.
+- The daily list does not know about market holidays. On a holiday it is for the next day the market opens.
+- In India, giving buy or sell tips to the public needs SEBI registration. The list shows which shares may move a lot,
+  up or down. It is not a list of shares to buy.

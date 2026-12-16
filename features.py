@@ -9,6 +9,14 @@ HOLDS = {5: "1 week", 10: "2 weeks", 20: "1 month"}
 #   and 0.10% for not getting exactly the quoted price.
 TRADE_COST = 0.0035
 
+# The daily list: a move of 2% or more from the opening price counts as a jump (or a drop).
+JUMP = 0.02
+DAY_QUESTIONS = ("jumped", "dropped", "ended_higher")
+PICKS = 5                      # how many shares are on the list
+
+# Selling early: gains, after costs, that the app gives a chance of reaching.
+TARGETS = (0.01, 0.02, 0.05, 0.10)
+
 
 def make_market_features(nifty, vix):
     """What the whole market is doing. The same values are used for every share."""
@@ -58,11 +66,24 @@ def make_features(prices, market):
 
 
 def make_outcomes(prices, hold):
-    """Result of a trade decided after each day's close, after costs (0.02 means +2%).
+    """How a trade decided after each day's close turned out. 0.02 means +2%.
 
     Buy at the next day's opening price and sell at the close on the last holding day.
     """
     buy = prices["open"].shift(-1)
-    sell = prices["close"].shift(-hold)
-    sell_date = pd.Series(prices.index, index=prices.index).shift(-hold)
-    return pd.DataFrame({"result": sell / buy - 1 - TRADE_COST, "sell_date": sell_date})
+    result = prices["close"].shift(-hold) / buy - 1 - TRADE_COST
+    highest = prices["high"][::-1].rolling(hold).max()[::-1].shift(-1)
+    return pd.DataFrame({
+        "result": result,                                          # after costs
+        "profit": (result > 0).astype(float).where(result.notna()),
+        "best": highest / buy - 1,                                 # highest point before selling, without costs
+        "sell_date": pd.Series(prices.index, index=prices.index).shift(-hold),
+    })
+
+
+def make_day_outcomes(prices):
+    """What each share did on the next market day, measured from that day's opening price."""
+    start, high, low, end = (prices[c].shift(-1) for c in ("open", "high", "low", "close"))
+    answers = pd.DataFrame({"jumped": high >= start * (1 + JUMP), "dropped": low <= start * (1 - JUMP),
+                            "ended_higher": end > start}).astype(float)
+    return answers.where(start.notna(), other=float("nan"))

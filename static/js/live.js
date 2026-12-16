@@ -58,10 +58,10 @@ export function receive(tick) {
   const { market } = store, name = tick.symbol?.replace(/\.NS$/, "");
   if (!market || !(tick.price > 0)) return null;
   if (tick.time <= newest[tick.symbol]) return null;        // after the close, Yahoo keeps repeating old prices
-  newest[tick.symbol] = tick.time;
   if (tick.symbol === GOLD_TOKEN) {
     const { gold } = market, ratio = tick.price / gold.token;
     if (!(Math.abs(ratio - 1) < 0.05)) return null;
+    newest[tick.symbol] = tick.time;
     const before = gold.price - gold.change, now = gold.settled * ratio, way = now > gold.price ? "up" : now < gold.price ? "down" : "";
     Object.assign(gold, { price: now, change: now - before, day: now / before - 1 });
     show("gold", { rupees: rupees(now), day: change(gold.day), value: gold.day }, way);
@@ -70,6 +70,7 @@ export function receive(tick) {
   const index = market.indexes.find(one => one.symbol === tick.symbol), share = index || market.shares.find(one => one.symbol === name);
   const before = share && (index ? share.value : share.price);
   if (!share || !(Math.abs(tick.price / before - 1) < 0.25) || !Number.isFinite(tick.day)) return null;
+  newest[tick.symbol] = tick.time;                          // only now, so that one bad price cannot block the good ones
   share.day = tick.day / 100;
   if (index) index.value = tick.price;
   else {

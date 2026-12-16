@@ -77,7 +77,7 @@ export default async function gold(_, signal) {
   const drawPrice = () => {
     catchUp(file);
     title.textContent = `Gold is ${move.change < 0 ? "down" : "up"} ${rupees(Math.abs(move.change))} at ${rupees(file.price)}`;
-    summary.textContent = `For 10 grams of 24 carat, without GST or making charges. ${whyGoldMoved(move)}`;
+    summary.textContent = `The all-India price of 10 grams of 24 carat, without GST or making charges. ${whyGoldMoved(move)}`;
     prices.replaceChildren(table(["", ...Object.keys(WEIGHTS)], Object.entries(PURITY).map(([name, pure]) => [name, ...Object.values(WEIGHTS).map(weight => rupees(file.price * pure * weight))])));
     drawWhy();
   };
@@ -95,7 +95,8 @@ export default async function gold(_, signal) {
     make("div.lead", make("p.dateline", `${longDay(store.market.updated.slice(0, 10))}. Checked at ${time(store.market.updated)}, moving with the world price since.`), title, summary),
     make("div.columns.two",
       section("Price today", prices,
-        make("p.note", `Worked out from the world price ($${level(file.world)} an ounce), the rupee (₹${level(file.rupee)} a dollar) and ${percent(file.duty)} import duty. Over 28 days it was within 0.65% of the official IBJA rate on average. Your jeweller’s price will differ a little.`)),
+        make("p.note", `Worked out from the world price ($${level(file.world)} an ounce), the rupee (₹${level(file.rupee)} a dollar) and ${percent(file.duty)} import duty. Over 28 days it was within 0.65% of the official IBJA rate on average.`),
+        make("p.note", make("b", "Which city is this? "), "None. It is one price for all of India, because the world price, the rupee and import duty are the same everywhere. Rates in your city can differ a little, and shops add 3% GST and making charges.")),
       section("Why did it move?", choice("Over", Object.fromEntries(Object.keys(file.moves).map(label => [label, label])), period, label => { period = label; drawWhy(); }), why)),
     section("The price over time", choice("Show", SPANS, span, value => { span = Number(value); save("goldSpan", span); drawChart(); }), chart),
     forecast(file),

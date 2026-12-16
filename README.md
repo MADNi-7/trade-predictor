@@ -85,7 +85,8 @@ Winning often is not the same as making money.
 
 India imports nearly all its gold, so the price here is: world price in dollars x rupees per dollar x (1 + import duty).
 The duty is 15% since 13 May 2026, and is set in `gold.py`. **If the government changes it, add a line there.** Against
-the official IBJA closing rate this came within 0.65% on average over 28 days. GST and making charges are not included.
+the official IBJA closing rate this came within 0.65% on average over 28 days. It is one price for all of India, not for
+one city. City rates differ a little, and GST and making charges are not included.
 
 ## Files
 

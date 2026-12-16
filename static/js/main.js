@@ -107,4 +107,5 @@ start().then(() => {
     make("button.solid", { type: "button", onclick: () => location.reload() }, "Try again"));
 });
 
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+// The offline copy is an extra: if a browser does not allow it, everything else still works.
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});

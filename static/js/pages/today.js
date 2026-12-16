@@ -61,7 +61,7 @@ export default function today() {
       section("Fell the most", movers(sorted.slice(-5).reverse())),
       jumpList()),
     section("Gold", make("div.gold-line",
-      make("p.big", live("gold", "rupees", rupees(gold.price)), make("small", " for 10 grams, 24 carat")),
+      make("p.big", live("gold", "rupees", rupees(gold.price)), make("small", " for 10 grams of 24 carat, all India")),
       make("p", make(`b.${direction(gold.change)}`, `${gold.change < 0 ? "Down" : "Up"} ${rupees(Math.abs(gold.change))}`),
         ` since the last 5 pm price. ${whyGoldMoved(gold.causes)} `, make("a", { href: "#/gold" }, "Gold page"))))];
 }

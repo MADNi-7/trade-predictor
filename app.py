@@ -5,7 +5,7 @@ The live website shows the same answers, saved as files by publish.py.
 """
 import json
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from functools import lru_cache
 
 import pandas as pd
@@ -29,33 +29,37 @@ def read_json(name):
 MODEL, REPORT, COMPARISON = read_json("model.json"), read_json("report.json"), read_json("comparison_exam.json")
 
 
-def two_years(symbol):
-    return data.fetch(symbol, datetime.now(timezone.utc) - timedelta(days=800))
+def two_years(symbol, when):
+    clock = datetime.fromisoformat(when)
+    return data.fetch_with_today(symbol, clock - timedelta(days=800), clock)
 
 
-# Downloads are kept for as long as `when` stays the same: the current hour here, one whole run in publish.py.
+# `when` is the Indian time the prices are for. Downloads are kept for as long as it stays the same:
+# half an hour in this app, one whole run in publish.py.
 @lru_cache(maxsize=2)
 def read_market(when):
-    return make_market_features(two_years(data.NIFTY), two_years(data.VIX))
+    return make_market_features(two_years(data.NIFTY, when)[0], two_years(data.VIX, when)[0])
 
 
 @lru_cache(maxsize=200)
 def read_share(symbol, when):
-    prices = two_years(symbol)
+    """Finished days, their features, and today's prices so far. The model only ever sees finished days."""
+    prices, today = two_years(symbol, when)
     table = make_features(prices, read_market(when))
     if table.iloc[-1].isna().any():
         raise ValueError(f"{symbol} does not have enough price history")
-    return prices, table
+    return prices, table, today
 
 
-def this_hour():
-    return datetime.now().strftime("%Y%m%d%H")
+def this_half_hour():
+    now = datetime.now(data.IST)
+    return now.replace(minute=now.minute // 30 * 30).isoformat(timespec="minutes")
 
 
-def setup_answer(names=NAMES):
+def setup_answer(names, when):
     """Everything the page needs before a share is picked."""
     shares = [{"symbol": s, "name": n} for s, n in sorted(names.items(), key=lambda item: item[1].lower())]
-    return {"updated": datetime.now(data.IST).isoformat(timespec="minutes"), "trained_up_to": MODEL["trained_up_to"],
+    return {"updated": when, "trained_up_to": MODEL["trained_up_to"],
             "shares": shares, "holds": HOLDS, "cost": TRADE_COST, "jump": JUMP,
             "report": REPORT, "comparison": COMPARISON}
 
@@ -70,11 +74,17 @@ def trade_answer(hold, today):
             "sure": {"target": sure, "missed": reach_target(numbers, swing, sure)[1]}}
 
 
+def now_answer(today):
+    """Today's price so far, or None when the market is closed."""
+    return None if today is None else {"price": today["close"], "open": today["open"], "high": today["high"]}
+
+
 def share_answer(symbol, when):
     """The latest prices of one share, and what the model says for each holding time."""
-    prices, table = read_share(symbol, when)
+    prices, table, today = read_share(symbol, when)
     return {
         "name": NAMES[symbol],
+        "now": now_answer(today),
         "history": [[str(day.date()), round(price, 2)] for day, price in prices["close"].iloc[-120:].items()],
         "holds": {hold: trade_answer(hold, table.iloc[[-1]]) for hold in HOLDS},
     }
@@ -84,7 +94,7 @@ def list_answer(symbols, when):
     """The shares most likely to jump on the next market day, and how the lists since training turned out."""
     parts = []
     for symbol in symbols:
-        prices, table = read_share(symbol, when)
+        prices, table, _ = read_share(symbol, when)
         new = table[table.index >= MODEL["trained_up_to"]]          # days the model has never learnt from
         chances = {f"{question}_chance": chance(MODEL["day"][question], new) for question in DAY_QUESTIONS}
         parts.append(make_day_outcomes(prices).loc[new.index].assign(symbol=symbol, price=prices["close"], **chances))
@@ -94,6 +104,7 @@ def list_answer(symbols, when):
     latest = listed[listed["date"] == listed["date"].max()].sort_values("jumped_chance", ascending=False)
     answer = {"after": str(latest["date"].iloc[0].date()), "record": None,
               "shares": [{"symbol": row["symbol"], "name": NAMES[row["symbol"]], "price": row["price"],
+                          "now": now_answer(read_share(row["symbol"], when)[2]),
                           **{question: row[f"{question}_chance"] for question in DAY_QUESTIONS}}
                          for _, row in latest.iterrows()]}
     finished, finished_list = rows.dropna(), listed.dropna()
@@ -110,7 +121,7 @@ def home():
 
 @app.get("/api/setup.json")
 def setup():
-    return jsonify(setup_answer())
+    return jsonify(setup_answer(NAMES, this_half_hour()))
 
 
 @app.get("/api/share/<symbol>.json")
@@ -118,7 +129,7 @@ def share(symbol):
     if symbol not in NAMES:
         return jsonify(error="Unknown share"), 404
     try:
-        return jsonify(share_answer(symbol, this_hour()))
+        return jsonify(share_answer(symbol, this_half_hour()))
     except NO_PRICES:
         app.logger.exception("Could not check %s", symbol)
         return jsonify(error="No prices right now"), 503
@@ -126,7 +137,7 @@ def share(symbol):
 
 @app.get("/api/list.json")
 def daily_list():
-    when = this_hour()
+    when = this_half_hour()
     try:
         read_market(when)
         with ThreadPoolExecutor(8) as workers:                      # all 80 shares, a few at a time

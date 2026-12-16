@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 const rupeesShort = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", notation: "compact", maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat("en-IN");
+const rupeesExact = value => `₹${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 const percent = (x, digits = 0) => `${(x * 100).toFixed(digits)}%`.replace("-", "−");
 const signedPercent = (x, digits = 1) => (x > 0 ? "+" : "") + percent(x, digits);
 const signedRupees = x => (x < 0 ? "−" : "+") + rupees.format(Math.abs(x));
@@ -11,6 +12,7 @@ const niceDate = (iso, parts = { day: "numeric", month: "short", year: "numeric"
   new Date(`${iso}T00:00`).toLocaleDateString("en-IN", parts);
 
 let setup;               // shares, holding times, costs and test results
+let shown = null;        // the trade on screen: {symbol, hold, amount}
 const redraw = {};       // how to draw each chart again when the window changes size
 
 const ENOUGH_TRADES = 500;  // fewer than this is too few to judge
@@ -164,17 +166,22 @@ function weekdaysAfter(iso, count) {
 /** Today's date in India, as 2026-12-16. */
 const todayInIndia = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
-/** share = {symbol, name, history: [[date, price]], holds: {days: {chance, bad, middle, good, targets, sure}}} */
+/**
+ * share = {symbol, name, now, history: [[date, price]], holds: {days: {chance, bad, middle, good, targets, sure}}}
+ * now = {price, open, high} while the market is open, or null
+ */
 function showResult(share, hold, amount) {
   const { chance, bad, middle, good } = share.holds[hold];
   const [priceDate, price] = share.history.at(-1);
+  const { now } = share;
   $("share-line").replaceChildren(
-    `${share.name}, ₹${price.toLocaleString("en-IN", { maximumFractionDigits: 2 })} at the close on ${niceDate(priceDate)}. `,
+    now ? `${share.name}, ${rupeesExact(now.price)} at ${niceTime(setup.updated)} on ${niceDate(setup.updated.slice(0, 10))}, ${signedPercent(now.price / price - 1)} since the last close. `
+        : `${share.name}, ${rupeesExact(price)} at the close on ${niceDate(priceDate)}. `,
     make("a", { href: `https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(share.symbol)}`, target: "_blank", rel: "noopener" }, "Live price on NSE"));
   $("chance").textContent = percent(chance);
   $("verdict").textContent =
     (chance < 0.45 ? "A loss is more likely than a profit." : chance > 0.55 ? "A profit is more likely than a loss." : "That is close to a coin flip.")
-    + ` This is for buying ${rupees.format(amount)} when the market next opens and selling ${setup.holds[hold]} later, with about ${rupees.format(amount * setup.cost)} in costs.`;
+    + ` This is for buying ${rupees.format(amount)} ${now ? "at today's opening price" : "when the market next opens"} and selling ${setup.holds[hold]} later, with about ${rupees.format(amount * setup.cost)} in costs.`;
 
   const part = (name, size, color) => {
     const block = make("span", {}, size > 0.2 ? `${name} ${percent(size)}` : percent(size));
@@ -226,15 +233,19 @@ function showTargets({ targets, sure }, hold, amount) {
     + (test ? ` In the test years, targets given a chance of ${percent(test.low)} to ${percent(test.high)} were reached ${percent(test.happened)} of the time.` : "");
 }
 
-/** list = {after, shares: [{symbol, name, price, jumped, dropped, ended_higher}], record} */
+/** list = {after, shares: [{symbol, name, price, now, jumped, dropped, ended_higher}], record} */
 function showList(list) {
   const [day] = weekdaysAfter(list.after, 1), jump = percent(setup.jump), test = setup.report.day;
   $("list-intro").textContent = `${day === todayInIndia() ? "For today" : "For the next market day"}, ${niceDate(day, { weekday: "long", day: "numeric", month: "long" })}. `
     + `These five have the best chance of going up ${jump} or more at some point in the day, counted from the opening price.`;
-  const [head, body] = table(["Share", "Last close", `Up ${jump} or more`, `Down ${jump} or more`, "Ends the day higher"],
+  const priceNow = ({ price, now }) => now
+    ? `${rupeesExact(now.price)} now, ${signedPercent(now.price / now.open - 1)} since opening, best ${signedPercent(now.high / now.open - 1)}`
+    : `${rupeesExact(price)} at the last close`;
+  const [head, body] = table(["Share", `Up ${jump} or more`, `Down ${jump} or more`, "Ends the day higher"],
     list.shares.map(share => [
-      make("button", { type: "button", className: "link", onclick: () => checkShare(share.symbol) }, share.name),
-      `₹${share.price.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`, percent(share.jumped), percent(share.dropped), percent(share.ended_higher)]));
+      make("div", {}, make("button", { type: "button", className: "link", onclick: () => checkShare(share.symbol) }, share.name),
+        make("div", { className: "quiet" }, priceNow(share))),
+      percent(share.jumped), percent(share.dropped), percent(share.ended_higher)]));
   $("list-table").replaceChildren(head, body);
   $("list-proof").textContent = `They are jumpy, not safe: they are also more likely than others to fall. `
     + `On ${whole.format(test.days)} test days, shares on this list went up ${jump} or more ${percent(test.list.jumped)} of the time (any share: ${percent(test.all.jumped)}). `
@@ -253,10 +264,20 @@ function checkShare(symbol) {
   scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
+const niceTime = time => new Date(time).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
+
+function marketIsOpen() {
+  const india = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+  const minutes = india.getHours() * 60 + india.getMinutes();
+  return india.getDay() % 6 !== 0 && minutes >= 9 * 60 + 15 && minutes <= 15 * 60 + 30;
+}
+
 function showUpdated() {
-  const time = new Date(setup.updated), hours = (Date.now() - time) / 36e5;
-  $("updated").textContent = `Updated ${time.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })} India time. `
-    + (hours > 26 ? "These prices are old: the automatic update may have stopped." : "New prices and chances every 12 hours.");
+  const hours = (Date.now() - new Date(setup.updated)) / 36e5;
+  $("updated").textContent = `Updated ${niceDate(setup.updated.slice(0, 10), { day: "numeric", month: "long" })} at ${niceTime(setup.updated)} India time. `
+    + (hours > 26 ? "These prices are old: the automatic update may have stopped."
+      : hours > 3 && marketIsOpen() ? `These prices are ${Math.floor(hours)} hours old, because an update is late.`
+      : "Prices refresh about every 30 minutes while the market is open, and every 12 hours otherwise.");
 }
 
 function showProof(hold) {
@@ -314,6 +335,26 @@ async function load(address) {
   return reply.json();
 }
 
+const loadShare = async symbol => ({ symbol, ...await load(`api/share/${encodeURIComponent(symbol)}.json`) });
+
+/** While the page stays open, look for new prices every 5 minutes. */
+async function lookForNewPrices() {
+  if (!setup) return;
+  try {
+    const fresh = await load("api/setup.json");
+    if (fresh.updated !== setup.updated) {
+      const [list, share] = await Promise.all([load("api/list.json"), shown && loadShare(shown.symbol)]);
+      setup = fresh;
+      showList(list);
+      if (share) showResult(share, shown.hold, shown.amount);
+    }
+  } catch (error) {
+    console.error(error);                                   // keep the older prices on screen
+  }
+  showUpdated();
+}
+setInterval(lookForNewPrices, 5 * 60 * 1000);
+
 const chosenHold = () => Number(document.querySelector("input[name=hold]:checked").value);
 
 $("form").addEventListener("submit", async event => {
@@ -324,13 +365,15 @@ $("form").addEventListener("submit", async event => {
   $("result").classList.add("waiting");
   try {
     const asked = $("share").value;
-    const share = { symbol: asked, ...await load(`api/share/${encodeURIComponent(asked)}.json`) };
+    const share = await loadShare(asked);
     if (asked !== $("share").value) return;                 // another share was picked while this one was loading
     $("result").hidden = false;
-    showResult(share, chosenHold(), Number($("amount").value));
+    shown = { symbol: asked, hold: chosenHold(), amount: Number($("amount").value) };
+    showResult(share, shown.hold, shown.amount);
   } catch (error) {
     console.error(error);
     $("result").hidden = true;
+    shown = null;
     fail("Could not get the prices for this share. Please try again in a minute.");
   } finally {
     button.disabled = false;

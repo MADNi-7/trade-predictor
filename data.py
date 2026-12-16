@@ -69,8 +69,19 @@ def repair_jumps(prices):
     return prices
 
 
-def fetch(symbol, start=START):
-    """Daily prices for one symbol, adjusted for dividends, splits and bonus shares."""
+def split_off_today(prices, clock):
+    """Finished days, and today's row on its own if the market is still open (it closes at 3:30 pm)."""
+    today = pd.Timestamp(clock.date())
+    if today in prices.index and clock.hour * 60 + clock.minute < 15 * 60 + 45:
+        return prices.drop(today), prices.loc[today]
+    return prices, None
+
+
+def fetch_with_today(symbol, start=START, clock=None):
+    """Finished daily prices, adjusted for dividends, splits and bonus shares, and today's prices so far.
+
+    The second part is None when the market is closed. `clock` is the Indian time to go by.
+    """
     prices = _ask_yahoo(symbol, period1=int(start.timestamp()), period2=int(time.time()),
                         interval="1d", events="div,splits")
     prices.index = prices.index.normalize().tz_localize(None)
@@ -84,12 +95,12 @@ def fetch(symbol, start=START):
     prices = prices[(prices[OHLC] > 0).all(axis=1)]        # drops empty days and zero prices
     if not symbol.startswith("^"):
         prices = repair_jumps(prices[prices["volume"] > 0])
+    return split_off_today(prices, clock or datetime.now(IST))
 
-    # Today's row is unfinished until the market has closed (3:30 pm).
-    now = datetime.now(IST)
-    if now.hour * 60 + now.minute < 15 * 60 + 45:
-        prices = prices[prices.index < pd.Timestamp(now.date())]
-    return prices
+
+def fetch(symbol, start=START):
+    """Finished daily prices only. Training uses these."""
+    return fetch_with_today(symbol, start)[0]
 
 
 def refresh_all():

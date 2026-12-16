@@ -86,7 +86,7 @@ average trade still lost 0.35%. Winning often is not the same as making money.
 | `make_colab_notebook.py` | Builds that notebook again after you change the code |
 | `app.py`, `static/` | The web app |
 | `publish.py` | Saves the whole website as plain files for GitHub Pages |
-| `.github/workflows/publish.yml` | Makes GitHub update the live website every 12 hours |
+| `.github/workflows/publish.yml` | Makes GitHub update the live website by itself |
 | `tests/` | Checks that the model never sees the future and that profits are worked out correctly |
 
 ## Train it again on Google Colab
@@ -105,9 +105,14 @@ python -m unittest discover tests
 
 ## The live website
 
-Every 12 hours, at about 7:47 am and 7:47 pm in India, GitHub gets new prices, works out the answers for all 80 shares
-and updates the website. The morning update is ready before the market opens at 9:15 am. GitHub can start a few minutes
-late. The site shows closing prices, with a link to the live price on NSE.
+GitHub gets new prices, works out the answers for all 80 shares and updates the website by itself:
+
+- **About every 30 minutes while the market is open**, from 9:41 am to 4:11 pm India time on weekdays. The site then
+  shows the current price of each share, and how the shares on the daily list are doing so far.
+- **Every 12 hours**, at about 7:47 am and 7:47 pm, every day.
+
+GitHub sometimes starts late or skips a turn. The page shows when it was last updated, and looks for new prices every
+5 minutes while it stays open. The chances use finished market days only, so they change once a day, after the close.
 
 To update it by hand, open the Actions tab, choose "Update website", then "Run workflow". GitHub pauses the automatic
 updates if nothing in the repository changes for 60 days; the same page has a button to turn them on again.

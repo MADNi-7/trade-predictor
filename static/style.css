@@ -83,6 +83,7 @@ table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabula
 th, td { text-align: right; padding: 8px 12px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
 th:first-child, td:first-child { text-align: left; padding-left: 0; }
 th { font-weight: 600; color: var(--quiet); }
+td .quiet { font-size: 13px; white-space: normal; }
 footer { margin-top: 28px; }
 
 @media (max-width: 560px) {
@@ -92,7 +93,6 @@ footer { margin-top: 28px; }
   .choices label { flex: 1; padding: 0 6px; }
   .row { grid-template-columns: 78px 1fr 64px; }
   .row .count { display: none; }
-  #list-table :is(th, td):nth-child(2) { display: none; }
   #list-table :is(th, td), #targets :is(th, td) { white-space: normal; padding: 8px 6px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

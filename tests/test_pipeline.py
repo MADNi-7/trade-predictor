@@ -5,6 +5,7 @@ Run from the project folder:  python -m unittest discover tests
 import importlib.util
 import sys
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -104,6 +105,24 @@ class Training(unittest.TestCase):
         original = make_pipeline(StandardScaler(), FunctionTransformer(limit_extremes), LogisticRegression(C=1e-4, max_iter=500))
         expected = original.fit(x, rows["profit_10"]).predict_proba(x)[:, 1]
         np.testing.assert_allclose(chance(fit_chance(rows, self.columns, "profit_10", 1e-4), rows), expected)
+
+
+class TodaysPrices(unittest.TestCase):
+    """The model must never see a half-finished day."""
+
+    def setUp(self):
+        self.prices = made_up_prices(30)                  # the last day is 11 February 2020
+
+    def test_an_unfinished_day_is_kept_apart_while_the_market_is_open(self):
+        finished, today = data.split_off_today(self.prices, datetime(2020, 2, 11, 11, 41, tzinfo=data.IST))
+        self.assertEqual(finished.index[-1], pd.Timestamp("2020-02-10"))
+        self.assertEqual(today["close"], self.prices["close"].iloc[-1])
+
+    def test_the_day_counts_once_the_market_has_closed(self):
+        for clock in (datetime(2020, 2, 11, 16, 11, tzinfo=data.IST), datetime(2020, 2, 12, 7, 47, tzinfo=data.IST)):
+            finished, today = data.split_off_today(self.prices, clock)
+            self.assertEqual(finished.index[-1], pd.Timestamp("2020-02-11"))
+            self.assertIsNone(today)
 
 
 class PriceRepair(unittest.TestCase):

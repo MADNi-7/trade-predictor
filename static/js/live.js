@@ -51,10 +51,14 @@ export function calmly(action, pause) {
   return () => { timer ??= setTimeout(() => { timer = null; action(); }, pause); };
 }
 
+const newest = {};                  // the time of the last price for each symbol
+
 /** Puts one new price into the app's data and on the screen. Odd prices are ignored. */
 export function receive(tick) {
   const { market } = store, name = tick.symbol?.replace(/\.NS$/, "");
   if (!market || !(tick.price > 0)) return null;
+  if (tick.time <= newest[tick.symbol]) return null;        // after the close, Yahoo keeps repeating old prices
+  newest[tick.symbol] = tick.time;
   if (tick.symbol === GOLD_TOKEN) {
     const { gold } = market, ratio = tick.price / gold.token;
     if (!(Math.abs(ratio - 1) < 0.05)) return null;

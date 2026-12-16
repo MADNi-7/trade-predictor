@@ -143,7 +143,7 @@ It knows about market holidays, because it asks whether NIFTY 50 is trading. To 
 
 ```powershell
 python -m unittest discover tests
-node --test tests/check_site.test.mjs
+node --test tests/*.test.mjs
 ```
 
 ## Known limits

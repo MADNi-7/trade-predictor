@@ -19,5 +19,5 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - run: node --test tests/check_site.test.mjs
+      - run: node --test tests/*.test.mjs
       - run: node check_site.mjs

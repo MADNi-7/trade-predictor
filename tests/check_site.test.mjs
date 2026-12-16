@@ -1,4 +1,4 @@
-// Makes sure the website check really notices problems.  Run:  node --test tests/check_site.test.mjs
+// Makes sure the website check really notices problems.  Run:  node --test tests/*.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
 import { dutyShift, findProblems } from "../check_site.mjs";

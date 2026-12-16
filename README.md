@@ -1,6 +1,7 @@
 # Bhaav (भाव)
 
-Bhaav means price. This app shows the prices of 80 large Indian companies and of gold, explains what moved them, and
+Bhaav means price. This app shows the price of gold and of about 44,000 companies: every one Yahoo lists anywhere in the
+world that is worth more than ₹1 crore. For gold and for 80 large Indian companies it also explains what moved them, and
 gives the honest chance of a profit or a loss. It is an MCA final year project, for learning and not for advice.
 
 **Live website:** https://madni-7.github.io/trade-predictor/
@@ -10,6 +11,9 @@ gives the honest chance of a profit or a loss. It is an MCA final year project, 
 - **Today:** see the whole market in one picture, the biggest rises and falls, and the shares most likely to jump next.
 - **Shares:** search, sort and star 80 companies. Each has a candlestick chart and answers "what if I buy it?":
   the chance of a profit, how much you could gain or lose, and the chance of reaching a target.
+- **Whole world** (on the Shares page): search any company in 48 countries, and sort by size or by today's change. The
+  500 biggest in the world and the 500 biggest in India have a chart. There are no forecasts here, because the model was
+  tested only on Indian shares.
 - **Gold:** today's price for 24, 22 and 18 carat, why it went up or down, and where it may go. It can also tell you
   what your own gold is worth.
 - **Practice:** buy and sell with pretend money and follow the real result. Saved only in your browser.
@@ -89,6 +93,21 @@ automatic website check compares the price with an Indian gold fund and warns yo
 the official IBJA closing rate this came within 0.65% on average over 28 days. It is one price for all of India, not for
 one city. City rates differ a little, and GST and making charges are not included.
 
+## How the worldwide list is made
+
+`world.py` asks Yahoo's stock screener for every share on the main exchanges of 48 countries: about 63,000 listings.
+
+- **Each company once.** Apple is also listed in Vienna, Buenos Aires and Bangkok, and such copies often show a wrong
+  total value. A company is kept where it reports its results, if it trades enough there, or else where it trades most.
+  Indian companies are kept at NSE, or at BSE if they are not on NSE.
+- **Nothing lost.** A company that looks like a copy stays if nothing like it is listed anywhere else. Yahoo never gives
+  more than 10,000 rows for one question, and then repeats the last ones without a word, so long lists are asked for in
+  parts.
+- **Values in rupees,** at the exchange rates of that moment. Shares that have not traded for 30 days are left out.
+
+Yahoo has no list for some countries, such as the UAE, Vietnam, Pakistan, Bangladesh, Egypt, Nigeria, Kenya, the
+Philippines, Colombia, Peru and Russia. A few companies are still listed twice, under two different names.
+
 ## Files
 
 | File | Job |
@@ -102,11 +121,12 @@ one city. City rates differ a little, and GST and making charges are not include
 | `compare_models.py` | Compares the simple model with boosted trees and deep learning |
 | `train_on_colab.ipynb` | All the training code in one notebook for Google Colab |
 | `make_colab_notebook.py` | Builds that notebook again after you change the code |
+| `world.py` | Makes the list of companies worldwide, with charts for the biggest (about 10 minutes) |
 | `app.py` | The server for your PC |
 | `publish.py`, `.github/workflows/publish.yml` | Save the website as plain files, and update the live one by itself |
 | `check_site.mjs`, `.github/workflows/check.yml` | Checks the live website twice on every market day |
 | `static/` | The pages: `js/pages/` has one file for each page, `js/live.js` has the live prices |
-| `tests/` | Checks that the model never sees the future and that the sums are right |
+| `tests/` | Checks that the model never sees the future, that the sums are right, and that no company is lost or doubled |
 
 ## Live prices and updates
 
@@ -114,6 +134,8 @@ one city. City rates differ a little, and GST and making charges are not include
   stream is not available, the page keeps the prices from the last update.
 - **GitHub updates the website by itself** about every 30 minutes on weekdays from 9:41 am to 4:11 pm India time, and at
   about 7:47 am and 7:47 pm every day. It sometimes starts late or skips a turn. The bottom of each page shows the time.
+- The worldwide list is made twice a day. Prices of the companies on screen still move live, though some exchanges send
+  them up to 20 minutes late. If Yahoo fails, the old list stays and everything else is updated as usual.
 - The chances use finished market days only, so they change once a day, after the close.
 - To update by hand, open the Actions tab, choose "Update website", then "Run workflow". GitHub pauses the automatic
   updates if nothing in the repository changes for 60 days; the same page has a button to turn them on again.
@@ -126,6 +148,7 @@ emails you, if:
 - a page or price file is missing, or prices are too old
 - a share has an impossible price or chance
 - live share prices do not arrive while the market is open
+- the worldwide list is missing, more than 30 hours old, or much shorter than usual
 - gold in India moves away from the calculated price, which means import duty has probably changed. Replayed over 2022 to
   2026, this noticed all three real duty changes within 6 days, with false alarms on 4 of 1,196 days.
 
@@ -151,6 +174,8 @@ node --test tests/*.test.mjs
 - Yahoo Finance is an unofficial source, meant for personal use. Prices can be wrong or late, and it could stop working.
   Jumps from company splits and bonus shares that Yahoo missed (Vedanta, Tata Motors, Trent, Adani Enterprises) are
   repaired in `data.py`.
+- Total values of companies worldwide come straight from Yahoo. The biggest in each country look right, but a few smaller
+  ones may be wrong, for example after shares were merged.
 - The list includes companies that left the NIFTY 50, but not those that stopped trading altogether, so past results
   look slightly better than they should.
 - The model knows nothing about news, company results or market holidays.

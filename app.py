@@ -10,7 +10,7 @@ from functools import lru_cache
 
 import pandas as pd
 import requests
-from flask import Flask, jsonify
+from flask import Flask, Response, jsonify, send_from_directory
 
 import data
 import gold
@@ -234,6 +234,15 @@ def share(symbol):
 @app.get("/api/gold.json")
 def gold_prices():
     return send(lambda: gold_answer(this_half_hour()))
+
+
+@app.get("/api/world/<path:name>")
+def world_files(name):
+    """The worldwide list, if  python world.py  was run here, or else the one from the live website."""
+    if (data.ROOT / "world" / name).exists():
+        return send_from_directory(data.ROOT / "world", name)
+    reply = requests.get(f"https://madni-7.github.io/trade-predictor/api/world/{name}", timeout=60)
+    return Response(reply.content, reply.status_code, mimetype="application/json")
 
 
 if __name__ == "__main__":

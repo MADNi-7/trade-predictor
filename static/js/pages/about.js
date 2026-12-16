@@ -9,10 +9,11 @@ export default function about() {
   const { cost } = store.setup;
   return ["How it works",
     make("div.prose", make("h1", "How Bhaav works"),
-      make("p", make("b", "Bhaav (भाव) means price. "), "It shows the prices of 80 large Indian companies and of gold, explains what moved them, and gives the honest chance of a profit or a loss. It is an MCA final year project."),
+      make("p", make("b", "Bhaav (भाव) means price. "), "It shows the price of gold and of every listed company in the world worth more than ₹1 crore. For gold and 80 large Indian companies it also explains what moved them, and gives the honest chance of a profit or a loss. It is an MCA final year project."),
       section("Where prices come from", ...paragraphs([
         "Prices come from Yahoo Finance. While a page is open, new prices come straight to your browser and move by themselves. If that stream is not available, you see prices that are fetched about every 30 minutes while the market is open, and every 12 hours otherwise. The line at the bottom of each page shows when. Yahoo is an unofficial source, so a price can be late or wrong.",
-        "The 80 companies are today’s NIFTY 50 and 30 that used to be in it. Keeping the ones that dropped out makes the test results fairer."])),
+        "The 80 companies are today’s NIFTY 50 and 30 that used to be in it. Keeping the ones that dropped out makes the test results fairer.",
+        "The worldwide list has every company on Yahoo’s list that is worth more than ₹1 crore. Many companies are listed in several countries, so Bhaav keeps each one once, where it mainly trades. It has no forecasts, because the model was never tested outside India."])),
       section("How the chances are made", ...paragraphs([
         "The model looks at 30 facts about a share after each market day: how it moved, how much it swings, how busy trading was, and what the whole market did. It compares them with about 3 lakh past days and gives a chance.",
         `A trade means buying at the next opening price and selling after 1 week, 2 weeks or 1 month. Costs of ${percent(cost, 2)} are taken off for taxes, charges and not getting the exact price. Income tax is not included.`,

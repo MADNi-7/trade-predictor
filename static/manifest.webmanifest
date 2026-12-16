@@ -1,7 +1,7 @@
 {
   "name": "Bhaav: share and gold prices",
   "short_name": "Bhaav",
-  "description": "Prices of 80 NSE shares and gold, and the honest chance of a profit or a loss.",
+  "description": "Live prices of gold and of shares worldwide, and the honest chance of a profit or a loss for 80 NSE shares.",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#1d1411",

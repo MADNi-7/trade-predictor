@@ -7,13 +7,13 @@ import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const SITE = "https://madni-7.github.io/trade-predictor/";
-const FILES = ["", "style.css", "js/main.js", "js/live.js", "js/pages/share.js", "js/pages/gold.js", "sw.js", "manifest.webmanifest"];
+const FILES = ["", "style.css", "js/main.js", "js/live.js", "js/pages/share.js", "js/pages/world.js", "js/pages/company.js", "js/pages/gold.js", "sw.js", "manifest.webmanifest"];
 const LISTEN_FOR = 60_000;          // how long to wait for live prices
 const ENOUGH_SHARES = 10;           // at least this many shares should move in that time
 const GOLD_FUND = "GOLDBEES.NS";    // a fund that holds gold in India, so its price includes the real import duty
 
 /** Everything that looks wrong, in plain words. An empty list means all is well. */
-export function findProblems({ missing, market, gold, setup, open, ticks, fund, now }) {
+export function findProblems({ missing, market, gold, setup, world, open, ticks, fund, now }) {
   const problems = missing.map(name => `This file is not online: ${name || "the front page"}`);
   if (!market || !gold || !setup) return [...problems, "The price files could not be read, so nothing else was checked."];
 
@@ -26,6 +26,13 @@ export function findProblems({ missing, market, gold, setup, open, ticks, fund, 
   if (odd.length) problems.push(`These shares have impossible numbers: ${odd.map(share => share.symbol).join(", ")}`);
   if (market.list.shares.length !== 5) problems.push(`The daily list has ${market.list.shares.length} shares instead of 5.`);
   if (!(gold.price > 30_000 && gold.price < 600_000)) problems.push(`The gold price looks wrong: ${gold.price}`);
+
+  if (!world) problems.push("The list of companies worldwide is not online.");
+  else {
+    const age = (now - new Date(world.updated)) / 36e5;
+    if (age > 30) problems.push(`The list of companies worldwide is ${Math.round(age)} hours old. It should be made twice a day: look at "Update website" in the Actions tab.`);
+    if (world.companies.length < 35_000) problems.push(`Only ${world.companies.length} companies are on the worldwide list.`);
+  }
 
   const shift = dutyShift(gold.history, fund);
   if (Math.abs(shift) > 0.04) {
@@ -99,15 +106,16 @@ async function listen(market) {
 async function main() {
   const now = new Date(), missing = [];
   for (const name of FILES) if (!await read(name)) missing.push(name);
-  const [market, gold, setup, open, fund] = await Promise.all([readJson("market"), readJson("gold"), readJson("setup"), marketIsOpen(now), fundPrices()]);
+  const [market, gold, setup, world, open, fund] = await Promise.all([readJson("market"), readJson("gold"), readJson("setup"), readJson("world/world"), marketIsOpen(now), fundPrices()]);
   const ticks = market ? await listen(market) : { all: 0, shares: new Set(), others: new Set() };
-  const problems = findProblems({ missing, market, gold, setup, open, ticks, fund, now });
+  const problems = findProblems({ missing, market, gold, setup, world, open, ticks, fund, now });
 
   const report = [
     problems.length ? `**${problems.length} problem${problems.length > 1 ? "s" : ""} found**` : "**All is well**", "",
     ...problems.map(problem => `- ${problem}`), problems.length ? "" : null,
     `- Market: ${open ? "open" : "closed, so live share prices were not expected"}`,
     market && `- Prices updated: ${market.updated}, ${market.shares.length} shares`,
+    world && `- Companies worldwide: ${world.companies.length}, list made ${world.updated}`,
     `- Live prices in ${LISTEN_FOR / 1000} seconds: ${ticks.all} in all, for ${ticks.shares.size} shares and ${[...ticks.others].join(", ") || "nothing else"}`,
     gold && `- Gold: ${Math.round(gold.price)} rupees for 10 grams, ${(dutyShift(gold.history, fund) * 100).toFixed(1)}% away from its usual distance to the Indian gold fund`,
   ].filter(line => line !== null && line !== undefined && line !== false).join("\n");

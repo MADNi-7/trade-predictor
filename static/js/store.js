@@ -16,6 +16,18 @@ export function read(name) {
 }
 export const readShare = symbol => read(`share/${encodeURIComponent(symbol)}`);
 
+/** The worldwide list is big and changes twice a day, so it is read only when needed and kept for a while. */
+let world = null;
+export function readWorld() {
+  if (!world || Date.now() - world.at > 3 * 3600_000) {
+    world = { at: Date.now(), list: load("world/world").then(answer => ({ ...answer, charts: new Set(answer.charts),
+      companies: answer.companies.map(([symbol, name, country, price, currency, day, value, coins]) =>
+        ({ symbol, name, country, price, currency, day, value, coins })) })) };
+    world.list.catch(() => { world = null; });
+  }
+  return world.list;
+}
+
 export async function start() {
   [store.setup, store.market] = await Promise.all([load("setup"), load("market")]);
 }

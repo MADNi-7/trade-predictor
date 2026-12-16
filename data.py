@@ -25,9 +25,13 @@ OHLC = ["open", "high", "low", "close"]
 
 
 def _ask_yahoo(symbol, **params):
-    """One request to Yahoo. Returns a table of prices with Indian times as the index."""
-    not_a_share = set("^=") & set(symbol) or symbol.endswith("-USD")       # an index, gold, a currency or a token
-    ticker = symbol if not_a_share else f"{symbol}.NS"
+    """Prices for one of our NSE shares, or for an index, gold, a currency or a token."""
+    not_a_share = set("^=") & set(symbol) or symbol.endswith("-USD")
+    return yahoo_prices(symbol if not_a_share else f"{symbol}.NS", **params)
+
+
+def yahoo_prices(ticker, **params):
+    """One request to Yahoo, with Yahoo's own name for the share. Returns a table with Indian times as the index."""
     reply = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(ticker)}",
                          params=params, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
     reply.raise_for_status()

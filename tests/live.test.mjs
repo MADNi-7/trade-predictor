@@ -6,7 +6,7 @@ import test from "node:test";
 globalThis.matchMedia = () => ({ matches: true });
 globalThis.document = { querySelectorAll: () => [] };
 globalThis.CSS = { escape: text => text };
-const { receive, unpack } = await import("../static/js/live.js");
+const { follow, receive, unpack } = await import("../static/js/live.js");
 const { store } = await import("../static/js/store.js");
 
 const fresh = () => {
@@ -46,4 +46,25 @@ test("gold follows the gold token, and its change grows by the same amount", () 
   assert.equal(receive({ symbol: "PAXG-USD", price: 3636, day: 1, time: 1 }), "gold");
   assert.equal(Math.round(gold.price), 126_250);
   assert.equal(Math.round(gold.change), 250);
+});
+test("a company from the worldwide list moves only while it is on screen", () => {
+  fresh();
+  const shell = { symbol: "SHEL.L", price: 35, currency: "GBP", coins: 100, day: 0 }, page = new AbortController();
+  assert.equal(receive({ symbol: "SHEL.L", price: 3550, day: 1, time: 1000 }), null);
+  follow([shell], page.signal);
+  assert.equal(receive({ symbol: "SHEL.L", price: 3550, day: 1, time: 1000 }), "SHEL.L");
+  assert.deepEqual([shell.price, shell.day], [35.5, 0.01]);                         // the stream sends pence
+  assert.equal(receive({ symbol: "SHEL.L", price: 35.6, day: 1.7, time: 2000 }), null);   // 100 times too small, so a mistake
+  page.abort();
+  assert.equal(receive({ symbol: "SHEL.L", price: 3560, day: 1.7, time: 3000 }), null);
+  follow([shell], page.signal);                                                     // the page was left before its list arrived
+  assert.equal(receive({ symbol: "SHEL.L", price: 3560, day: 1.7, time: 4000 }), null);
+  assert.equal(shell.price, 35.5);
+});
+test("one of the 80 shares moves in both lists", () => {
+  const market = fresh(), tcs = { symbol: "TCS.NS", price: 2500, currency: "INR", coins: 1, day: 0 }, page = new AbortController();
+  follow([tcs], page.signal);
+  assert.equal(receive({ symbol: "TCS.NS", price: 2600, day: 4, time: Date.now() + 2e6 }), "TCS");
+  assert.deepEqual([tcs.price, market.shares[0].price], [2600, 2600]);
+  page.abort();
 });

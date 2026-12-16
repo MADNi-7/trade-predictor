@@ -27,7 +27,19 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m unittest discover tests
-      - run: python publish.py
+      # The list of companies worldwide is made twice a day. In between it is kept here.
+      - uses: actions/cache/restore@v6
+        with:
+          path: world
+          key: world-${{ github.run_id }}
+          restore-keys: world-           # the newest one
+      - id: publish
+        run: python publish.py
+      - if: steps.publish.outputs.world == 'new'
+        uses: actions/cache/save@v6
+        with:
+          path: world
+          key: world-${{ github.run_id }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

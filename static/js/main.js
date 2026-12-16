@@ -4,14 +4,17 @@ import { live, make } from "./dom.js";
 import { followVisibility, goLive, isLive, sharesMoved } from "./live.js";
 import { refresh, save, start, store } from "./store.js";
 import about from "./pages/about.js";
+import company from "./pages/company.js";
 import gold from "./pages/gold.js";
 import practice from "./pages/practice.js";
 import record from "./pages/record.js";
 import share from "./pages/share.js";
 import shares, { rail } from "./pages/shares.js";
 import today from "./pages/today.js";
+import world from "./pages/world.js";
 
-const PAGES = { "": today, shares, share, gold, practice, record, about };
+const PAGES = { "": today, shares, share, world, company, gold, practice, record, about };
+const UNDER_SHARES = ["share", "world", "company"];              // pages that belong to "Shares" in the menu
 const $ = id => document.getElementById(id);
 const address = () => location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
 
@@ -24,7 +27,7 @@ async function showPage({ stay = false } = {}) {
   leaving = new AbortController();
   for (const link of document.querySelectorAll(".menu a")) {
     const target = link.hash.replace(/^#\/?/, "");
-    link.setAttribute("aria-current", target === name || (target === "shares" && name === "share") ? "page" : "false");
+    link.setAttribute("aria-current", target === name || (target === "shares" && UNDER_SHARES.includes(name)) ? "page" : "false");
   }
   $("rail").replaceChildren(...rail(name === "share" ? detail : null));
   let title, content;
@@ -54,8 +57,8 @@ function showFrame() {
 function showStatus() {
   const { updated } = store.market, hours = marketHours(), old = (Date.now() - new Date(updated)) / 36e5;
   $("status").classList.toggle("live", isLive() && hours.open);
-  $("status").textContent = hours.open ? (isLive() ? "Live, market open until 3:30 pm" : "Market open until 3:30 pm")
-    : `Market closed, opens ${hours.opensToday ? "today" : weekday(weekdaysAfter(todayInIndia(), 1)[0])} 9:15 am`;
+  $("status").textContent = hours.open ? (isLive() ? "Live, NSE open until 3:30 pm" : "NSE open until 3:30 pm")
+    : `NSE closed, opens ${hours.opensToday ? "today" : weekday(weekdaysAfter(todayInIndia(), 1)[0])} 9:15 am`;
   $("updated").textContent = `Prices from ${day(updated.slice(0, 10), { day: "numeric", month: "long" })}, ${time(updated)}.${
     old > 26 ? " They are old: the automatic update may have stopped." : old > 3 && hours.open ? ` They are ${Math.floor(old)} hours old, because an update is late.` : ""}`;
 }
@@ -82,7 +85,11 @@ addEventListener("keydown", event => {                         // "/" jumps to t
 
 async function lookForNewPrices() {
   try {
-    if (await refresh()) await showPage({ stay: true });
+    if (await refresh()) {
+      // The worldwide pages do not use these files, so they stay as they are, with the words typed there.
+      if (["world", "company"].includes(address()[0])) $("rail").replaceChildren(...rail(null));
+      else await showPage({ stay: true });
+    }
   } catch (error) {
     console.error(error);                                      // keep the older prices on screen
   }

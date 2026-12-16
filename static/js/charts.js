@@ -77,7 +77,7 @@ const figure = (name, value) => make("span", `${name} `, make("b", value));
  * Candles for the last `days` days. A rising day is hollow and a falling day is filled, so colour is not the only clue.
  * range = {hold, bad, middle, good} adds where the price may be when the trade ends.
  */
-export function candles(share, days, range) {
+export function candles(share, days, range, text = price) {
   const from = Math.max(0, share.dates.length - days), cut = list => list.slice(from);
   const [dates, open, high, low, close, volume] = [share.dates, share.open, share.high, share.low, share.close, share.volume].map(cut);
   const last = dates.length - 1, now = close[last], ahead = range ? range.hold : 0;
@@ -88,15 +88,15 @@ export function candles(share, days, range) {
   return plot({
     dates: all, start: last, tag: now,
     low: Math.min(...low, ...(range ? [bad[ahead]] : [])), high: Math.max(...high, ...(range ? [good[ahead]] : [])),
-    axis: value => (value < 100 ? value.toFixed(2) : Math.round(value).toLocaleString("en-IN")),
+    axis: value => (now < 0.1 ? value.toFixed(4) : now < 100 ? value.toFixed(2) : Math.round(value).toLocaleString("en-IN")),
     label: `Daily prices of ${share.name}, the last ${dates.length} market days`,
     describe: i => {
       if (i > last) return [make("b", `About ${day(all[i])}`),
         `8 in 10 trades should be between ${price(bad[i - last])} and ${price(good[i - last])}`];
       const before = i ? close[i - 1] : share.close[from - 1];
       const moved = before ? close[i] / before - 1 : 0;
-      return [make("b", day(dates[i])), figure("Open", price(open[i])), figure("High", price(high[i])), figure("Low", price(low[i])),
-        figure("Close", price(close[i])), make(`b.${direction(moved)}`, change(moved))];
+      return [make("b", day(dates[i])), figure("Open", text(open[i])), figure("High", text(high[i])), figure("Low", text(low[i])),
+        figure("Close", text(close[i])), make(`b.${direction(moved)}`, change(moved))];
     },
     draw: (picture, { x, y, slot, bottom }) => {
       const body = Math.max(1, slot * 0.64), paths = { up: "", down: "" }, wicks = { up: "", down: "" };

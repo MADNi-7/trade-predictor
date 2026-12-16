@@ -1,6 +1,6 @@
 // Live prices, straight from Yahoo Finance to the browser while the page is open.
 // If the stream is not available, the page simply keeps the prices from the last update.
-import { change, direction, level, price, rupees } from "./format.js";
+import { change, direction, level, money, price, rupees } from "./format.js";
 import { store } from "./store.js";
 
 const ADDRESS = "wss://streamer.finance.yahoo.com/?version=2";
@@ -51,6 +51,32 @@ export function calmly(action, pause) {
   return () => { timer ??= setTimeout(() => { timer = null; action(); }, pause); };
 }
 
+const followed = new Map();         // companies from the worldwide list that are on screen now
+const tell = (what, symbols) => { if (socket?.readyState === 1 && symbols.length) socket.send(JSON.stringify({ [what]: symbols })); };
+
+/** Also listens to these companies from the worldwide list, until the page is left. */
+export function follow(companies, signal) {
+  if (signal.aborted) return;
+  const symbols = companies.map(company => company.symbol);
+  for (const company of companies) followed.set(company.symbol, company);
+  tell("subscribe", symbols);
+  signal.addEventListener("abort", () => {
+    for (const symbol of symbols) followed.delete(symbol);
+    tell("unsubscribe", symbols.filter(symbol => !store.market.shares.some(share => `${share.symbol}.NS` === symbol)));
+  }, { once: true });
+}
+
+/** Yahoo sends British prices in pence, and so on, so the price is divided by the coins in one unit of money. */
+function receiveCompany(company, tick) {
+  const now = tick.price / company.coins, before = company.price;
+  if (!(Math.abs(now / before - 1) < 0.5) || !Number.isFinite(tick.day)) return null;
+  newest[tick.symbol] = tick.time;
+  company.price = now;
+  company.day = tick.day > -75 && tick.day < 150 ? tick.day / 100 : null;        // beyond that, Yahoo has mixed up old and new shares
+  show(tick.symbol, { money: money(now, company.currency), day: change(company.day), value: company.day }, now > before ? "up" : now < before ? "down" : "");
+  return tick.symbol;
+}
+
 const newest = {};                  // the time of the last price for each symbol
 
 /** Puts one new price into the app's data and on the screen. Odd prices are ignored. */
@@ -67,9 +93,10 @@ export function receive(tick) {
     show("gold", { rupees: rupees(now), day: change(gold.day), value: gold.day }, way);
     return "gold";
   }
+  const company = followed.get(tick.symbol), seen = company && receiveCompany(company, tick);
   const index = market.indexes.find(one => one.symbol === tick.symbol), share = index || market.shares.find(one => one.symbol === name);
   const before = share && (index ? share.value : share.price);
-  if (!share || !(Math.abs(tick.price / before - 1) < 0.25) || !Number.isFinite(tick.day)) return null;
+  if (!share || !(Math.abs(tick.price / before - 1) < 0.25) || !Number.isFinite(tick.day)) return seen || null;
   newest[tick.symbol] = tick.time;                          // only now, so that one bad price cannot block the good ones
   share.day = tick.day / 100;
   if (index) index.value = tick.price;
@@ -89,7 +116,7 @@ export function goLive(onPrice) {
   socket.onopen = () => {
     wait = 2000;
     const { indexes, shares } = store.market;
-    socket.send(JSON.stringify({ subscribe: [GOLD_TOKEN, ...indexes.map(index => index.symbol), ...shares.map(share => `${share.symbol}.NS`)] }));
+    socket.send(JSON.stringify({ subscribe: [GOLD_TOKEN, ...indexes.map(index => index.symbol), ...shares.map(share => `${share.symbol}.NS`), ...followed.keys()] }));
   };
   socket.onmessage = event => {
     try {

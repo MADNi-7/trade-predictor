@@ -10,6 +10,7 @@ const healthy = () => ({
     updated: "2026-12-17T11:41+05:30", list: { shares: Array(5).fill({}) },
     shares: Array.from({ length: 80 }, (_, i) => ({ symbol: `S${i}`, price: 100 + i, day: 0.01, chance: { 5: 0.48, 10: 0.5, 20: 0.52 } })),
   },
+  world: { updated: "2026-12-17T07:47+05:30", companies: Array(44_000).fill([]) },
   gold: { price: 125_000, history: days.map((day, i) => [day, 125_000 + i * 100]) },
   fund: days.map((day, i) => [day, (125_000 + i * 100) / 1200]),
   ticks: { all: 500, shares: new Set(Array.from({ length: 60 }, (_, i) => `S${i}.NS`)), others: new Set() },
@@ -27,6 +28,11 @@ test("impossible share prices are noticed", () => {
   assert.match(problemsWhen(seen => { seen.market.shares[3].price = 0; }), /S3/);
   assert.match(problemsWhen(seen => { seen.market.shares[7].chance[10] = 1.4; }), /S7/);
   assert.match(problemsWhen(seen => { seen.market.shares.length = 50; }), /Only 50/);
+});
+test("a missing, old or short worldwide list is noticed", () => {
+  assert.match(problemsWhen(seen => { seen.world = null; }), /not online/);
+  assert.match(problemsWhen(seen => { seen.world.updated = "2026-12-15T19:47+05:30"; }), /40 hours old/);
+  assert.match(problemsWhen(seen => { seen.world.companies.length = 900; }), /Only 900 companies/);
 });
 test("silent live prices are noticed, but only while the market is open", () => {
   assert.match(problemsWhen(seen => seen.ticks.shares.clear()), /only 0 shares/);

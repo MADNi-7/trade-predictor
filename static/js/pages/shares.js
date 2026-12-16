@@ -2,6 +2,7 @@
 import { change, direction, percent, price, shortName } from "../format.js";
 import { live, make } from "../dom.js";
 import { isStarred, save, saved, store, toggleStar } from "../store.js";
+import { searchWorld, whichShares } from "./world.js";
 
 const COLUMNS = { day: "Today", week: "1 week", month: "1 month", year: "1 year", chance: "Chance of profit" };
 const valueOf = (share, column) => (column === "chance" ? share.chance[10] : column === "name" ? shortName(share.name).toLowerCase() : share[column]);
@@ -15,7 +16,8 @@ export function star(symbol) {
 
 const searchBox = (words, onInput) => make("input.search", { type: "search", value: words, placeholder: "Search shares", "aria-label": "Search shares", oninput: event => onInput(event.target.value) });
 
-const nothing = starredOnly => make("p.empty", starredOnly ? "Your list is empty. Tap the star beside a share to keep it here." : "No share matches that. Try a name like Tata, or a sector like Healthcare.");
+const nothing = (starredOnly, words) => make("p.empty", starredOnly ? "Your list is empty. Tap the star beside a share to keep it here."
+  : ["None of these 80 shares matches that. ", searchWorld("Search companies worldwide", () => words)]);
 
 // ---------- The page ----------
 let words = "", sector = "", sort = { column: "day", down: true };
@@ -38,7 +40,7 @@ export default function shares() {
       make("td", live(share.symbol, "price", price(share.price))),
       Object.keys(COLUMNS).map(column => make("td", { className: `${column === sort.column ? "chosen " : ""}${column === "chance" || column === "day" ? "" : direction(share[column])}` },
         column === "chance" ? percent(share.chance[10]) : column === "day" ? live(share.symbol, "day", change(share.day), direction(share.day)) : change(share[column]))))));
-    holder.replaceChildren(found.length ? make("table.shares", make("thead", headings), body) : nothing(starredOnly));
+    holder.replaceChildren(found.length ? make("table.shares", make("thead", headings), body) : nothing(starredOnly, words));
     counter.textContent = `${found.length} of ${store.market.shares.length} shares. “Chance of profit” is for a 2-week trade after costs.`;
     starred.setAttribute("aria-pressed", starredOnly);
   };
@@ -51,7 +53,7 @@ export default function shares() {
     pick("Sector", [["", "All sectors"], ...sectors.map(name => [name, name])], sector, value => { sector = value; draw(); }),
     make("div.phone-only", pick("Show", Object.entries(COLUMNS), sort.column, value => { sort = { column: value, down: true }; draw(); })));
   draw();
-  return ["Shares", make("h1", "Shares"), filters, holder, counter];
+  return ["Shares", make("h1", "Shares"), whichShares("shares"), filters, holder, counter];
 }
 
 // ---------- The narrow list ----------
@@ -64,9 +66,10 @@ export function rail(chosen) {
     const found = store.market.shares.filter(share => matches(share, railWords) && (!starredOnly || isStarred(share.symbol)));
     list.replaceChildren(...found.map(share => make("li", make("a", { href: `#/share/${encodeURIComponent(share.symbol)}`, "aria-current": share.symbol === chosen ? "page" : "false" },
       make("strong", share.symbol), live(share.symbol, "price", price(share.price)), make("small", shortName(share.name)), live(share.symbol, "day", change(share.day), direction(share.day))))));
-    if (!found.length) list.replaceChildren(make("li", nothing(starredOnly)));
+    if (!found.length) list.replaceChildren(make("li", nothing(starredOnly, railWords)));
     starred.setAttribute("aria-pressed", starredOnly);
   };
   draw();
-  return [make("div.rail-top", searchBox(railWords, text => { railWords = text; draw(); }), starred), list];
+  return [make("div.rail-top", searchBox(railWords, text => { railWords = text; draw(); }), starred), list,
+    make("p.more", searchWorld("Search companies worldwide", () => railWords))];
 }

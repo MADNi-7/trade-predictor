@@ -26,7 +26,8 @@ OHLC = ["open", "high", "low", "close"]
 
 def _ask_yahoo(symbol, **params):
     """One request to Yahoo. Returns a table of prices with Indian times as the index."""
-    ticker = symbol if symbol.startswith("^") else f"{symbol}.NS"
+    not_a_share = set("^=") & set(symbol) or symbol.endswith("-USD")       # an index, gold, a currency or a token
+    ticker = symbol if not_a_share else f"{symbol}.NS"
     reply = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(ticker)}",
                          params=params, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
     reply.raise_for_status()
@@ -92,10 +93,16 @@ def fetch_with_today(symbol, start=START, clock=None):
     factor = (prices.pop("adjclose") / prices["close"]).ffill()
     prices = _fill_recent_gaps(symbol, prices)
     prices[OHLC] = prices[OHLC].mul(factor, axis=0)
+    prices["dividends"] = factor.ffill()                   # lets the app show prices the way NSE quotes them
     prices = prices[(prices[OHLC] > 0).all(axis=1)]        # drops empty days and zero prices
     if not symbol.startswith("^"):
         prices = repair_jumps(prices[prices["volume"] > 0])
     return split_off_today(prices, clock or datetime.now(IST))
+
+
+def as_quoted(prices):
+    """Prices without the dividend adjustment, so that a 52-week high matches the one on NSE."""
+    return prices.assign(**{column: prices[column] / prices["dividends"] for column in OHLC})
 
 
 def fetch(symbol, start=START):

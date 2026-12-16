@@ -1,0 +1,110 @@
+// Live prices, straight from Yahoo Finance to the browser while the page is open.
+// If the stream is not available, the page simply keeps the prices from the last update.
+import { change, direction, level, price, rupees } from "./format.js";
+import { store } from "./store.js";
+
+const ADDRESS = "wss://streamer.finance.yahoo.com/?version=2";
+const FIELDS = { 1: "symbol", 2: "price", 3: "time", 8: "day", 10: "high", 11: "low", 15: "open" };
+const GOLD_TOKEN = "PAXG-USD";      // a token backed by real gold that trades all day, so gold can move between updates
+
+/** Yahoo packs each price as "protobuf": a list of (field number and type, value). */
+export function unpack(text) {
+  const bytes = Uint8Array.from(atob(text), letter => letter.charCodeAt(0)), view = new DataView(bytes.buffer), out = {};
+  let at = 0;
+  const number = () => {
+    let total = 0, size = 1, byte;
+    do { byte = bytes[at++]; total += (byte & 127) * size; size *= 128; } while (byte & 128);
+    return total;
+  };
+  while (at < bytes.length) {
+    const key = number(), name = FIELDS[Math.floor(key / 8)], type = key % 8;
+    let value;
+    if (type === 0) value = number();
+    else if (type === 1) at += 8;
+    else if (type === 2) { const size = number(); value = new TextDecoder().decode(bytes.slice(at, at + size)); at += size; }
+    else if (type === 5) { value = view.getFloat32(at, true); at += 4; }
+    else break;
+    if (name) out[name] = name === "time" ? value / 2 : value;
+  }
+  return out;
+}
+
+let socket = null, wait = 2000, lastShareTick = 0, changedSince = false;
+export const isLive = () => Date.now() - lastShareTick < 90_000;
+/** True if any share moved since this was last asked. */
+export function sharesMoved() { const answer = changedSince; changedSince = false; return answer; }
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+function show(symbol, texts, way) {
+  for (const node of document.querySelectorAll(`[data-live="${CSS.escape(symbol)}"]`)) {
+    const text = texts[node.dataset.show];
+    if (text === undefined || node.textContent === text) continue;
+    node.textContent = text;
+    if (node.dataset.show === "day") node.className = direction(texts.value);
+    if (way && !calm.matches) node.animate([{ backgroundColor: `var(--map-${way})` }, { backgroundColor: "transparent" }], { duration: 900 });
+  }
+}
+
+/** Wraps an action so that a burst of prices runs it at most once every few milliseconds. */
+export function calmly(action, pause) {
+  let timer = null;
+  return () => { timer ??= setTimeout(() => { timer = null; action(); }, pause); };
+}
+
+/** Puts one new price into the app's data and on the screen. Odd prices are ignored. */
+export function receive(tick) {
+  const { market } = store, name = tick.symbol?.replace(/\.NS$/, "");
+  if (!market || !(tick.price > 0)) return null;
+  if (tick.symbol === GOLD_TOKEN) {
+    const { gold } = market, ratio = tick.price / gold.token;
+    if (!(Math.abs(ratio - 1) < 0.05)) return null;
+    const before = gold.price - gold.change, now = gold.settled * ratio, way = now > gold.price ? "up" : now < gold.price ? "down" : "";
+    Object.assign(gold, { price: now, change: now - before, day: now / before - 1 });
+    show("gold", { rupees: rupees(now), day: change(gold.day), value: gold.day }, way);
+    return "gold";
+  }
+  const index = market.indexes.find(one => one.symbol === tick.symbol), share = index || market.shares.find(one => one.symbol === name);
+  const before = share && (index ? share.value : share.price);
+  if (!share || !(Math.abs(tick.price / before - 1) < 0.25) || !Number.isFinite(tick.day)) return null;
+  share.day = tick.day / 100;
+  if (index) index.value = tick.price;
+  else {
+    share.price = tick.price;
+    lastShareTick = Date.now();
+    changedSince ||= tick.price !== before;
+  }
+  show(share.symbol, { price: price(tick.price), level: level(tick.price), day: change(share.day), value: share.day }, tick.price > before ? "up" : tick.price < before ? "down" : "");
+  return share.symbol;
+}
+
+/** Opens the stream and keeps it open while the page is visible. onPrice(symbol, tick) is called for every new price. */
+export function goLive(onPrice) {
+  if (socket || document.hidden) return;
+  socket = new WebSocket(ADDRESS);
+  socket.onopen = () => {
+    wait = 2000;
+    const { indexes, shares } = store.market;
+    socket.send(JSON.stringify({ subscribe: [GOLD_TOKEN, ...indexes.map(index => index.symbol), ...shares.map(share => `${share.symbol}.NS`)] }));
+  };
+  socket.onmessage = event => {
+    try {
+      const tick = unpack(JSON.parse(event.data).message), symbol = receive(tick);
+      if (symbol) onPrice(symbol, tick);
+    } catch (error) { console.error(error); }
+  };
+  socket.onclose = () => {
+    socket = null;
+    setTimeout(() => goLive(onPrice), wait);               // try again, waiting longer each time
+    wait = Math.min(wait * 2, 120_000);
+  };
+}
+
+/** Saves battery and data: the stream stops a minute after the page is hidden, and starts again when it is back. */
+export function followVisibility(onPrice) {
+  let timer;
+  document.addEventListener("visibilitychange", () => {
+    clearTimeout(timer);
+    if (document.hidden) timer = setTimeout(() => socket?.close(), 60_000);
+    else goLive(onPrice);
+  });
+}

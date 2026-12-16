@@ -3,88 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Trade check: will it make a profit or a loss?</title>
-  <meta name="description" content="A study project that estimates the chance of a profit on NSE shares, and shows honestly how often it was right.">
-  <meta property="og:title" content="Will this trade make a profit or a loss?">
-  <meta property="og:description" content="Chances of profit, targets and likely movers for 80 NSE shares, with honest test results. A study project.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 12l4-5 3 3 5-7' fill='none' stroke='%23257de0' stroke-width='2'/></svg>">
+  <title>Bhaav: share and gold prices</title>
+  <meta name="description" content="Prices of 80 NSE shares and gold, what moved them, and the honest chance of a profit or a loss. An MCA final year project.">
+  <meta property="og:title" content="Bhaav: share and gold prices">
+  <meta property="og:description" content="What moved today, why gold went up or down, and the honest chance of a profit or a loss.">
+  <meta property="og:image" content="https://madni-7.github.io/trade-predictor/preview.png">
+  <meta name="theme-color" content="#1d1411">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@700&text=%E0%A4%AD%E0%A4%BE%E0%A4%B5&display=swap">
   <link rel="stylesheet" href="style.css">
+  <script>
+    // Set the theme before anything is drawn, so the page never flashes the wrong one.
+    let theme = null;
+    try { theme = JSON.parse(localStorage.getItem("theme")); } catch { /* private window */ }
+    document.documentElement.dataset.theme = theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <main>
-    <header>
-      <h1>Will this trade make a profit or a loss?</h1>
-      <p>Pick an Indian share. You will see the chance of a profit after costs, and how much you could gain or lose.</p>
-      <p id="updated" class="quiet"></p>
-    </header>
-
-    <form id="form">
-      <label class="field wide">Share
-        <select id="share" required></select>
-      </label>
-      <label class="field">Amount in rupees
-        <input id="amount" type="number" inputmode="numeric" min="1000" max="10000000" step="any" value="10000" required>
-      </label>
-      <fieldset class="field">
-        <legend>Hold for</legend>
-        <div id="holds" class="choices"></div>
-      </fieldset>
-      <button type="submit">Check trade</button>
-    </form>
-    <p id="message" role="alert" hidden></p>
-
-    <section id="result" aria-live="polite" hidden>
-      <p id="share-line" class="quiet"></p>
-      <p class="hero"><strong id="chance"></strong> chance of a profit</p>
-      <p id="verdict"></p>
-      <div id="split" class="split"></div>
-      <p id="similar" class="quiet"></p>
-
-      <h2>How much could you gain or lose?</h2>
-      <dl id="outcomes" class="tiles"></dl>
-      <figure>
-        <figcaption>Price over the last six months, and where it is likely to be when you sell</figcaption>
-        <div id="price-chart" class="chart"></div>
-      </figure>
-
-      <h2>What if you sell as soon as it reaches a target?</h2>
-      <p id="sure"></p>
-      <div class="scroll"><table id="targets"></table></div>
-      <p id="targets-note" class="quiet"></p>
-    </section>
-
-    <section id="list" hidden>
-      <h2>Which shares could jump next?</h2>
-      <p id="list-intro"></p>
-      <div class="scroll"><table id="list-table"></table></div>
-      <p id="list-proof"></p>
-      <p id="list-record" class="quiet"></p>
-    </section>
-
-    <section id="proof" hidden>
-      <h2>Can you trust it?</h2>
-      <p id="proof-intro"></p>
-      <dl id="scores" class="tiles"></dl>
-
-      <h3>When it gave a chance, how often was there really a profit?</h3>
-      <div id="honesty"></div>
-
-      <figure>
-        <figcaption>What ₹1,00,000 would have become, after trading costs</figcaption>
-        <div id="money-chart" class="chart"></div>
-      </figure>
-
-      <h3>Would a fancier model do better?</h3>
-      <div class="scroll"><table id="models"></table></div>
-      <p class="quiet">All of them were tested on the same trades. “Error” measures how wrong the chances were, so lower is better.</p>
-    </section>
-
-    <footer class="quiet">
-      A study project, not investment advice. Past results do not tell you what a share will do next.
-      Prices come from Yahoo Finance and may have mistakes. <span id="trained"></span>
-    </footer>
-  </main>
-  <div id="tip" role="status" hidden></div>
-  <script src="app.js"></script>
+  <a class="skip" href="#page">Skip to the page</a>
+  <header class="top">
+    <a class="brand" href="#/"><b lang="hi">भाव</b> Bhaav</a>
+    <nav class="menu" aria-label="Main">
+      <a href="#/">Today</a>
+      <a href="#/shares">Shares</a>
+      <a href="#/gold">Gold</a>
+      <a href="#/practice">Practice</a>
+      <a href="#/record">Record</a>
+    </nav>
+    <p id="status" class="status"></p>
+    <button id="theme" class="plain" type="button"></button>
+  </header>
+  <div id="ticker" class="ticker" role="region" aria-label="Market summary" tabindex="0"></div>
+  <div class="frame">
+    <aside id="rail" aria-label="Share list"></aside>
+    <main id="page" tabindex="-1">
+      <p class="loading">Getting the latest prices…</p>
+      <noscript>Bhaav needs JavaScript to show prices. Please turn it on and reload.</noscript>
+    </main>
+  </div>
+  <footer>
+    <p><strong>For learning, not for advice.</strong> Nothing here tells you to buy or sell. Past results do not tell you what a price will do next.</p>
+    <p><a href="#/about">How Bhaav works</a> <a href="https://github.com/MADNi-7/trade-predictor" rel="noopener">Code on GitHub</a> <span id="updated"></span></p>
+  </footer>
 </body>
 </html>

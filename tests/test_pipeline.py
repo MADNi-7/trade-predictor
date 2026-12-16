@@ -14,6 +14,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import data
 import features
+import gold
 from model import chance, nearly_sure_target, reach_target
 
 
@@ -74,6 +75,33 @@ class DailyList(unittest.TestCase):
         self.assertEqual(answers.iloc[0].to_dict(), {"jumped": 1, "dropped": 0, "ended_higher": 1})
         self.assertEqual(answers.iloc[1].to_dict(), {"jumped": 0, "dropped": 1, "ended_higher": 0})
         self.assertTrue(answers.iloc[2].isna().all())                  # that day has not happened yet
+
+
+class Gold(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(5)
+        self.table = pd.DataFrame({"world": 2000 * np.exp(np.cumsum(rng.normal(0, 0.01, 400))),
+                                   "rupee": 85 * np.exp(np.cumsum(rng.normal(0, 0.003, 400)))},
+                                  index=pd.bdate_range("2025-01-01", periods=400, name="date"))
+
+    def test_ten_grams_cost_the_world_price_in_rupees_plus_duty(self):
+        row = gold.add_price(pd.DataFrame({"world": [3110.34768], "rupee": [90.0]}, index=pd.DatetimeIndex(["2026-06-01"])))
+        self.assertAlmostEqual(row["price"].iloc[0], 100 * 10 * 90 * 1.15)
+
+    def test_duty_changes_on_the_right_day(self):
+        days = pd.DatetimeIndex(["2024-07-23", "2024-07-24", "2026-05-12", "2026-05-13"])
+        self.assertEqual(list(gold.duty_on(days)), [0.15, 0.06, 0.06, 0.15])
+
+    def test_the_three_causes_add_up_to_the_whole_change(self):
+        prices = gold.add_price(self.table.copy())
+        move = gold.explain_move(prices.iloc[100], prices.iloc[-1])
+        self.assertAlmostEqual(move["world"] + move["rupee"] + move["duty"], move["change"])
+        self.assertNotEqual(move["duty"], 0)                              # a duty change lies between these days
+
+    def test_features_do_not_change_when_later_days_are_removed(self):
+        for day in (300, 399):
+            pd.testing.assert_series_equal(gold.make_gold_features(self.table).iloc[day - 1],
+                                           gold.make_gold_features(self.table[:day]).iloc[-1])
 
 
 @unittest.skipUnless(importlib.util.find_spec("sklearn"), "scikit-learn is only needed for training")

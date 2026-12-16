@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-FILES = ["shares.csv", "data.py", "features.py", "model.py", "train.py", "compare_models.py"]
+FILES = ["shares.csv", "data.py", "features.py", "model.py", "gold.py", "train.py", "train_gold.py", "compare_models.py"]
 
 STEPS = [
-    ("text", "# Trade predictor: training\n\nTrains on Google's computers, not on your PC. Run the cells from top to bottom."),
+    ("text", "# Bhaav: training\n\nTrains on Google's computers, not on your PC. Run the cells from top to bottom."),
     ("text", "## 1. Put the project files on this machine"),
     *[("code", f"%%writefile {name}\n{(ROOT / name).read_text(encoding='utf-8')}") for name in FILES],
     ("text", "## 2. Get share prices"),
@@ -21,7 +21,10 @@ STEPS = [
     ("code", "!python train.py exam"),
     ("text", "## 5. The other models on the same exam years\n\nFor comparison only. The choice was already made in step 3."),
     ("code", "!python compare_models.py exam"),
-    ("text", "## 6. Save the trained model\n\nDownloads one small file. Put its contents in the project's `models` folder."),
+    ("text", "## 6. Gold\n\nThe same honest test: settings from 2015 to 2020, results from 2021 to 2026."),
+    ("code", "!python train_gold.py practice"),
+    ("code", "!python train_gold.py exam"),
+    ("text", "## 7. Save the trained model\n\nDownloads one small file. Put its contents in the project's `models` folder."),
     ("code", "!zip -j trained_model.zip models/*.json && ls -lh trained_model.zip\n"
              "from google.colab import files\nfiles.download('trained_model.zip')"),
 ]

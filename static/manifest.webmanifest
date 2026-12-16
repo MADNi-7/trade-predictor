@@ -1,0 +1,14 @@
+{
+  "name": "Bhaav: share and gold prices",
+  "short_name": "Bhaav",
+  "description": "Prices of 80 NSE shares and gold, and the honest chance of a profit or a loss.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#1d1411",
+  "theme_color": "#1d1411",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

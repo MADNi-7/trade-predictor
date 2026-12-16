@@ -1,0 +1,105 @@
+// Gold in India: the price, why it moved, and where it may go.
+import { lines, reachBar } from "../charts.js";
+import { change, day, direction, level, longDay, percent, rupees, shortRupees, signedRupees, time } from "../format.js";
+import { choice, make, section, table } from "../dom.js";
+import { calmly } from "../live.js";
+import { read, save, saved, store } from "../store.js";
+
+const PURITY = { "24 carat": 1, "22 carat": 0.916, "18 carat": 0.75 };
+const WEIGHTS = { "1 gram": 0.1, "10 grams": 1, "1 tola": 1.16638 };                   // compared with 10 grams
+const SPANS = { 66: "3 months", 250: "1 year", 1300: "5 years" };
+const DUTY_CHANGES = [{ date: "2022-07-01", text: "Import duty up to 15%" }, { date: "2024-07-24", text: "Duty cut to 6%", row: 1 }, { date: "2026-05-13", text: "Duty back up to 15%" }];
+
+const PHRASES = {
+  world: [amount => `the world price rose, adding ${amount}`, amount => `the world price fell, taking off ${amount}`],
+  rupee: [amount => `a weaker rupee added ${amount}`, amount => `a stronger rupee took off ${amount}`],
+  duty: [amount => `higher import duty added ${amount}`, amount => `lower import duty took off ${amount}`],
+};
+
+/** One sentence on why the price changed, biggest reason first. Reasons worth less than ₹50 are left out. */
+export function whyGoldMoved(causes) {
+  const parts = Object.keys(PHRASES).filter(cause => Math.abs(causes[cause]) >= 50).sort((a, b) => Math.abs(causes[b]) - Math.abs(causes[a]))
+    .map(cause => PHRASES[cause][causes[cause] > 0 ? 0 : 1](rupees(Math.abs(causes[cause]))));
+  if (!parts.length) return "Hardly anything changed.";
+  const text = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
+  return `${text[0].toUpperCase()}${text.slice(1)}.`;
+}
+
+/** The causes as bars to the left (cheaper) or right (dearer), adding up to the whole change like a bill. */
+function causeBars(move) {
+  const rows = [["World price", move.world, "Gold in dollars, set in New York and London"], ["Rupee", move.rupee, "A weaker rupee makes imported gold cost more"], ["Import duty", move.duty, "Tax the Indian government adds"]];
+  const widest = Math.max(...rows.map(row => Math.abs(row[1])), 1);
+  return make("div.causes", rows.map(([name, amount, note]) => {
+    const bar = make(`i.${amount < 0 ? "loss" : "gain"}`);
+    bar.style.width = `${Math.abs(amount) / widest * 50}%`;
+    return make("div", make("span", make("b", name), make("small", note)), make("div.cause-bar", bar), make(`b.${direction(Math.round(amount))}`, signedRupees(amount)));
+  }), make("p.total", make("span", `Change since ${day(move.from)}`), make("b", { className: direction(move.change) }, `${signedRupees(move.change)} (${change(move.change / move.price)})`)));
+}
+
+function forecast(file) {
+  const { holds, gold_report: test } = store.setup, month = test[20];
+  return section("Where may it go?",
+    make("div.forecast", Object.entries(holds).map(([hold, label]) => {
+      const { chance, bad, middle, good } = file.holds[hold];
+      return make("div", make("h3", `In ${label}`), make("p.huge", percent(chance)), make("p", "chance it is higher than today"),
+        reachBar(bad, middle, good, value => rupees(file.price * (1 + value))));
+    })),
+    make("p", "Each bar shows where 8 in 10 results should end, for 10 grams of 24 carat. Red meets green at today’s price, and the tall line marks the middle result."),
+    make("p.note", `How good is it? From ${day(month.from, { year: "numeric" })} to ${day(month.to, { year: "numeric" })}, years it had never seen, the 1-month forecast was right ${percent(month.right)} of the time. But gold went up ${percent(month.went_up)} of the time anyway, so this is no better than always saying “up”. The range is the dependable part: ${percent(month.inside_range)} of results landed inside it. No one can tell you the day gold will turn.`));
+}
+
+function worth(file) {
+  const answer = make("p.big", { role: "status" });
+  const grams = make("input", { type: "number", inputMode: "decimal", min: 0, step: "any", value: saved("grams", 10), oninput: () => draw() });
+  const carat = make("select", { onchange: () => draw() }, Object.keys(PURITY).map(name => make("option", { value: name, selected: name === saved("carat", "22 carat") }, name)));
+  const draw = () => {
+    const value = Math.max(0, Number(grams.value)) / 10 * PURITY[carat.value] * file.price;
+    save("grams", Number(grams.value)); save("carat", carat.value);
+    answer.replaceChildren(rupees(value), make("small", ` for the gold alone, or ${rupees(value * 1.03)} with 3% GST`));
+  };
+  draw();
+  return section("What is your gold worth?", make("div.filters", make("label.pick", make("span", "Weight in grams"), grams), make("label.pick", make("span", "Purity"), carat)), answer,
+    make("p.note", "Jewellers add making charges when you buy, and may pay less than this when you sell."));
+}
+
+/** Between updates only the world price moves, so a live change is added to that cause. */
+function catchUp(file) {
+  const later = store.market.gold.price - file.price;
+  file.price += later;
+  for (const move of Object.values(file.moves)) { move.world += later; move.change += later; }
+}
+
+export default async function gold(_, signal) {
+  const file = await read("gold"), move = file.moves.Today;
+  const why = make("div"), chart = make("div"), title = make("h1"), summary = make("p"), prices = make("div");
+  let span = saved("goldSpan", 250), period = "Today";
+  const drawWhy = () => why.replaceChildren(causeBars(file.moves[period]), make("p", whyGoldMoved(file.moves[period])));
+  const drawPrice = () => {
+    catchUp(file);
+    title.textContent = `Gold is ${move.change < 0 ? "down" : "up"} ${rupees(Math.abs(move.change))} at ${rupees(file.price)}`;
+    summary.textContent = `For 10 grams of 24 carat, without GST or making charges. ${whyGoldMoved(move)}`;
+    prices.replaceChildren(table(["", ...Object.keys(WEIGHTS)], Object.entries(PURITY).map(([name, pure]) => [name, ...Object.values(WEIGHTS).map(weight => rupees(file.price * pure * weight))])));
+    drawWhy();
+  };
+  addEventListener("price", event => { if (event.detail === "gold") drawLater(); }, { signal });
+  const drawLater = calmly(drawPrice, 2000);
+  const drawChart = () => {
+    const shown = file.history.slice(-span);
+    chart.replaceChildren(lines({ dates: shown.map(row => row[0]), series: [{ color: "var(--ink)", values: shown.map(row => row[1]) }], axis: shortRupees, marks: DUTY_CHANGES, label: "Gold price for 10 grams of 24 carat" }));
+  };
+  drawPrice();
+  drawChart();
+  const days = file.days.map(([date, value], i) => ({ date, value, before: file.days[i - 1]?.[1] })).slice(1).reverse();
+
+  return ["Gold",
+    make("div.lead", make("p.dateline", `${longDay(store.market.updated.slice(0, 10))}. Checked at ${time(store.market.updated)}, moving with the world price since.`), title, summary),
+    make("div.columns.two",
+      section("Price today", prices,
+        make("p.note", `Worked out from the world price ($${level(file.world)} an ounce), the rupee (₹${level(file.rupee)} a dollar) and ${percent(file.duty)} import duty. Over 28 days it was within 0.65% of the official IBJA rate on average. Your jeweller’s price will differ a little.`)),
+      section("Why did it move?", choice("Over", Object.fromEntries(Object.keys(file.moves).map(label => [label, label])), period, label => { period = label; drawWhy(); }), why)),
+    section("The price over time", choice("Show", SPANS, span, value => { span = Number(value); save("goldSpan", span); drawChart(); }), chart),
+    forecast(file),
+    make("div.columns.two",
+      section("Day by day", table(["5 pm price", "10 grams", "Change", ""], days.map(({ date, value, before }) => [longDay(date), rupees(value), make(`b.${direction(value - before)}`, signedRupees(value - before)), make(`span.${direction(value - before)}`, change(value / before - 1))]))),
+      worth(file))];
+}

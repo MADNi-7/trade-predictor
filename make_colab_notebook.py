@@ -1,6 +1,7 @@
-"""Packs the training code into one notebook for Google Colab: train_on_colab.ipynb.
+"""Makes the two notebooks for Google Colab.
 
-Run this again after changing any of the files below, so Colab and the app stay the same.
+train_on_colab.ipynb holds the training code for shares and gold. Run this again after changing any of the files below,
+so Colab and the app stay the same. quant_on_colab.ipynb takes its code and its data from GitHub.
 """
 import json
 from pathlib import Path
@@ -30,15 +31,34 @@ STEPS = [
 ]
 
 
+QUANT = [
+    ("text", "# Bhaav: the quantitative system\n\nTests it on Google's computers, not on your PC. Choose Runtime, then Run all. It takes about 20 minutes."),
+    ("text", "## 1. Get the code and the table\n\nThe table was made by `nse.py` and `quant_data.py`: every share that traded on NSE since 2005, also those that failed later, with numbers instead of names."),
+    ("code", "BRANCH = 'main'\n!rm -rf bhaav && git clone -q --depth 1 --branch $BRANCH https://github.com/MADNi-7/trade-predictor bhaav\n%cd bhaav\n"
+             "!mkdir -p data && cd data && for f in quant.parquet quant_index.parquet; do wget -q https://github.com/MADNi-7/trade-predictor/releases/download/quant-data/$f; done; ls -lh"),
+    ("text", "## 2. Practice\n\nCompares four models and 48 sets of rules on 2010 to 2020, and picks one of each."),
+    ("code", "!python train_quant.py practice"),
+    ("text", "## 3. The exam\n\nTests only that choice on 2021 to 2026, years it has never seen. The result stands, good or bad."),
+    ("code", "!python train_quant.py exam"),
+    ("text", "## 4. Save the result\n\nPut this file in the project's `models` folder."),
+    ("code", "from google.colab import files\nfiles.download('models/quant.json')"),
+]
+
+
 def cell(kind, text):
     base = {"cell_type": "markdown" if kind == "text" else "code", "metadata": {}, "source": text.splitlines(keepends=True)}
     return base if kind == "text" else {**base, "execution_count": None, "outputs": []}
 
 
-if __name__ == "__main__":
-    notebook = {"cells": [cell(*step) for step in STEPS], "nbformat": 4, "nbformat_minor": 0,
+def write(name, steps):
+    notebook = {"cells": [cell(*step) for step in steps], "nbformat": 4, "nbformat_minor": 0,
                 "metadata": {"accelerator": "GPU", "colab": {"gpuType": "T4", "provenance": []},
                              "kernelspec": {"name": "python3", "display_name": "Python 3"},
                              "language_info": {"name": "python"}}}
-    (ROOT / "train_on_colab.ipynb").write_text(json.dumps(notebook, indent=1), encoding="utf-8")
-    print("Wrote train_on_colab.ipynb")
+    (ROOT / name).write_text(json.dumps(notebook, indent=1), encoding="utf-8")
+    print("Wrote", name)
+
+
+if __name__ == "__main__":
+    write("train_on_colab.ipynb", STEPS)
+    write("quant_on_colab.ipynb", QUANT)

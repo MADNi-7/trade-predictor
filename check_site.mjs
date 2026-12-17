@@ -7,7 +7,7 @@ import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const SITE = "https://madni-7.github.io/trade-predictor/";
-const FILES = ["", "style.css", "js/main.js", "js/live.js", "js/pages/share.js", "js/pages/world.js", "js/pages/company.js", "js/pages/quant.js", "js/pages/gold.js", "sw.js", "manifest.webmanifest"];
+const FILES = ["", "style.css", "js/main.js", "js/live.js", "js/pages/share.js", "js/pages/world.js", "js/pages/company.js", "js/pages/quant.js", "js/tips.js", "js/pages/tips.js", "api/tips.json", "js/pages/gold.js", "sw.js", "manifest.webmanifest"];
 const LISTEN_FOR = 60_000;          // how long to wait for live prices
 const ENOUGH_SHARES = 10;           // at least this many shares should move in that time
 const GOLD_FUND = "GOLDBEES.NS";    // a fund that holds gold in India, so its price includes the real import duty

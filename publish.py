@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 
 import quant_live
 import world
-from app import NO_PRICES, SHARES, gold_answer, market_answer, setup_answer, share_answer
+from app import NO_PRICES, SHARES, gold_answer, market_answer, read_json, setup_answer, share_answer
 from data import IST, ROOT
 
 SITE = ROOT / "site"
@@ -89,6 +89,7 @@ if __name__ == "__main__":
         if not answer:
             raise SystemExit(f"Could not make {name}, so the website was not updated.")
         save(name, answer)
+    save("tips", read_json("tips.json"))
     refresh_world(when)
     refresh_quant()
     if world.FOLDER.exists():

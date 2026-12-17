@@ -247,6 +247,12 @@ def quant_scores():
     return Response(reply.content, reply.status_code, mimetype="application/json")
 
 
+@app.get("/api/tips.json")
+def tips():
+    """How trades with a target and a stop loss really ended, counted by tips_data.py."""
+    return jsonify(read_json("tips.json"))
+
+
 @app.get("/api/world/<path:name>")
 def world_files(name):
     """The worldwide list, if  python world.py  was run here, or else the one from the live website."""

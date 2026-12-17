@@ -270,12 +270,41 @@ summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3p
 .plain-list { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 68ch; }
 ul.plain-list { list-style: square; }
 
+/* ---------- Tips ---------- */
+textarea { width: 100%; max-width: 760px; padding: 12px 14px; font: inherit; line-height: 1.5; color: inherit; background: var(--raised); border: 1px solid var(--quiet); border-radius: 0; resize: vertical; }
+.link { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; font-size: inherit; }
+.filters input[type=number] { width: 130px; }
+.filters input[type=text] { height: 44px; padding: 0 12px; width: 260px; background: var(--raised); border: 1px solid var(--quiet); }
+.plain[aria-pressed=true] { background: var(--ink); color: var(--ground); }
+.note .plain { margin-right: 8px; }
+.button { display: inline-grid; place-items: center; height: 46px; text-decoration: none; vertical-align: top; }
+section > h2:empty { display: none; }
+.verdict-line { border-top: 2px solid var(--ink); padding-top: 16px; }
+.verdict { font-size: 19px; font-weight: 600; margin-top: 12px; }
+.odds { display: grid; gap: 22px 44px; align-items: center; margin: 22px 0; }
+@media (min-width: 720px) { .odds { grid-template-columns: 300px minmax(0, 460px); } }
+.hundred { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; max-width: 300px; }
+.hundred i { aspect-ratio: 1; border-radius: 50%; border: 1.5px solid transparent; }
+.hundred .gain { background: var(--up); }
+.hundred .loss { background: var(--map-down); }
+.hundred .open { border-color: var(--quiet); }
+[class^=key-]::before { content: ""; display: inline-block; width: 13px; height: 13px; margin-right: 9px; border-radius: 50%; border: 1.5px solid transparent; vertical-align: -1px; }
+.key-gain::before { background: var(--up); } .key-loss::before { background: var(--map-down); } .key-open::before { border-color: var(--quiet); }
+.odds-table thead { display: none; }
+.odds-table td { font-weight: 650; font-size: 19px; }
+.signs { display: grid; gap: 8px; max-width: 68ch; }
+.message { white-space: pre-line; border: 1px solid var(--ink); background: var(--raised); padding: 14px 16px; }
+.said { max-width: 520px; }
+.tips-table .plain { height: 34px; padding: 0 10px; }
+.tips-table td small { display: block; }
+
 /* ---------- Phones ---------- */
 @media (max-width: 719px) {
   body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
   .top { height: 54px; gap: 12px; padding-inline: 14px; }
   .menu { position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; background: var(--ground); border-top: 1px solid var(--ink); padding-bottom: env(safe-area-inset-bottom); }
   .menu a { height: 56px; font-size: 15px; border-bottom: 0; }
+  .menu a[href="#/record"] { display: none; }              /* six fit; Record is at the foot of each page */
   .menu a[aria-current=page] { border-top-color: var(--ink); }
   .ticker { padding-inline: 14px; gap: 24px; }
   #page { padding: 20px 14px 36px; }
@@ -309,6 +338,11 @@ ul.plain-list { list-style: square; }
   .score :is(th, td):last-child { padding-left: 12px; white-space: normal; }
   .practice :is(th, td):nth-child(5) { display: none; }
   .quant :is(th, td):nth-child(4) { display: none; }
+  .tips-table :is(th, td):nth-child(3) { display: none; }
+  .senders :is(th, td):nth-child(2) { display: none; }
+  .filters input[type=number] { width: 100%; }
+  .filters input[type=text] { width: 100%; }
+  .hundred { max-width: 260px; }
   .quant .score-bar { width: 84px; }
   .steps > div { grid-template-columns: 1fr 74px; }
 }

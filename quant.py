@@ -65,10 +65,14 @@ def place(scores):
     return (scores.rank(pct=True) * 100).clip(lower=1).round().astype(int)
 
 
-def trade_cost(busy_place):
-    """The cost of one purchase or sale: charges, and not getting the exact price. From 0.2% for the busiest share to 0.6%
-    for number 1,000, because the prices of buyers and sellers are further apart in quiet shares."""
-    return 0.002 + 0.004 * min(1.0, busy_place / UNIVERSE if busy_place > 0 else 1.0)
+# The cost of one purchase or sale: charges, and not getting the exact price. First for the busiest share, then for number
+# 1,000, because the prices of buyers and sellers are further apart in quiet shares. The US has no tax on each trade.
+COSTS = {"in": (0.002, 0.006), "us": (0.0005, 0.002)}
+
+
+def trade_cost(busy_place, market="in"):
+    least, most = COSTS[market]
+    return least + (most - least) * min(1.0, busy_place / UNIVERSE if busy_place > 0 else 1.0)
 
 
 def choose(scores, held, rules, allowed=None):

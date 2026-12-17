@@ -74,6 +74,24 @@ class NoPeeking(unittest.TestCase):
             self.assertGreater((tested - learnt).days, 30)                        # a result takes one month to become known
 
 
+class UnitedStates(unittest.TestCase):
+    def test_prices_that_are_already_adjusted_stay_as_they_are(self):
+        share = made_up()
+        share.iloc[400:, :4] *= 0.5                                               # a real fall of half overnight, which happens there
+        share["paid"] = share["close"] * 4                                        # four for one, some years later
+        rows = quant_data.one_share(share.reset_index(), share.index)
+        self.assertLess(rows["week"].iloc[397], -0.35)
+        self.assertAlmostEqual(rows["price"].iloc[300], share["close"].iloc[300] * 4)
+
+    def test_costs_are_lower(self):
+        self.assertLess(quant.trade_cost(500, "us"), quant.trade_cost(500, "in"))
+
+    def test_leaving_out_the_dead(self):
+        dates = pd.bdate_range("2026-01-01", "2026-12-01", freq="5B")
+        table = pd.concat([pd.DataFrame({"date": dates, "share": 1}), pd.DataFrame({"date": dates[:20], "share": 2})])
+        self.assertEqual(set(train_quant.without_the_dead(table)["share"]), {1})
+
+
 class Rules(unittest.TestCase):
     rules = {"shares": 3, "keep": 6, "every": 1, "market_rule": True, "from": 10}
 
@@ -136,7 +154,7 @@ class LiveDoesWhatWasTested(unittest.TestCase):
         rows = pd.concat(parts, ignore_index=True).dropna(subset=["week"])
         rows["busy_place"] = rows.groupby("date")["size"].rank(ascending=False).astype(int)
         scores = rows.groupby("date", group_keys=False)[list(quant.SIGNALS)].apply(quant.rank).pipe(lambda ranks: quant.score(self.numbers, ranks))
-        index = pd.DataFrame({"nifty500": self.index["close"]})
+        index = pd.DataFrame({"market": self.index["close"]})
         values, _, held = train_quant.run_portfolio(train_quant.by_week(rows, rows["date"].unique()), scores, index, self.numbers["rules"])
         weeks = (last - first) // 5
         # The test counts from opening price to opening price, the live portfolio is valued at closing prices

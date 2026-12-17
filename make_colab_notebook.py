@@ -40,8 +40,11 @@ QUANT = [
     ("code", "!python train_quant.py practice"),
     ("text", "## 3. The exam\n\nTests only that choice on 2021 to 2026, years it has never seen. The result stands, good or bad."),
     ("code", "!python train_quant.py exam"),
-    ("text", "## 4. Save the result\n\nPut this file in the project's `models` folder."),
-    ("code", "from google.colab import files\nfiles.download('models/quant.json')"),
+    ("text", "## 4. The United States\n\nCollects the prices (about 15 minutes), then takes the same rules there. It also measures how much a test gains by forgetting the companies that failed, because Yahoo forgets them."),
+    ("code", "!python -W ignore us.py && python -W ignore quant_data.py us"),
+    ("code", "!python train_quant.py us"),
+    ("text", "## 5. Save the results\n\nPut these files in the project's `models` folder."),
+    ("code", "from google.colab import files\nfiles.download('models/quant.json')\nfiles.download('models/quant_us.json')"),
 ]
 
 

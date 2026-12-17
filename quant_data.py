@@ -3,7 +3,7 @@
     python nse.py  and  python quant_data.py in      (India: saves data/quant.parquet, 20 MB)
     python us.py   and  python quant_data.py us      (United States: saves data/quant_us.parquet)
 
-Nothing is trained here: that is for train_quant.py on Google Colab. Indian shares that later failed or were taken over
+Add the word  look  to print what is unusual in a finished table. Nothing is trained here: that is for train_quant.py on Google Colab. Indian shares that later failed or were taken over
 are in the table for as long as they traded. Such American shares are missing, see us.py.
 """
 import sys
@@ -146,5 +146,16 @@ def build(market):
     print(f"{calendar[0].date()} to {calendar[-1].date()}: {len(out):,} rows, {len(names):,} companies, of which {ended:,} no longer trade")
 
 
+def look(market):
+    """Prints what is unusual in a finished table, because faults in the prices show up as impossible weeks."""
+    end = "" if market == "in" else f"_{market}"
+    table, names = pd.read_parquet(ROOT / "data" / f"quant{end}.parquet"), pd.read_csv(ROOT / "data" / f"quant{end}_names.csv").set_index("share")["symbol"]
+    listed = table[table["listed"]]
+    years = listed.groupby(listed["date"].dt.year)
+    print(pd.DataFrame({"weeks": years["date"].nunique(), "companies": years["share"].nunique(), "average week %": (100 * years["week"].mean()).round(2), "best": years["week"].max(), "worst": years["week"].min()}).to_string())
+    for word, rows in (("biggest rises", listed.nlargest(25, "week")), ("biggest falls", listed.nsmallest(12, "week"))):
+        print(word, [f"{names[row.share]} {row.date.date()} {row.week:+.0%} (place {row.busy_place})" for row in rows.itertuples()])
+
+
 if __name__ == "__main__":
-    build(sys.argv[1])
+    (look if "look" in sys.argv else build)(sys.argv[1])

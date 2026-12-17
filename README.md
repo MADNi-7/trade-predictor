@@ -14,9 +14,6 @@ gives the honest chance of a profit or a loss. It is an MCA final year project, 
 - **Whole world** (on the Shares page): search any company in 48 countries, and sort by size or by today's change. The
   500 biggest in the world and the 500 biggest in India have a chart. There are no forecasts here, because the model was
   tested only on Indian shares.
-- **Tips (Tip ka sach):** paste a share tip from WhatsApp or Telegram, in English, Hindi or both. Bhaav reads it and shows how
-  often such trades really reached the target before the stop loss, names the warning signs, and writes a reply for the
-  group. You can also save tips and see how many from each sender came true.
 - **Quant:** a score from 1 to 100 for the 1,000 busiest Indian shares, new after every market day, with the reasons. A
   portfolio of pretend money follows the scores, and every list is saved before its result is known.
 - **Gold:** today's price for 24, 22 and 18 carat, why it went up or down, and where it may go. It can also tell you
@@ -89,28 +86,6 @@ What this means:
 A 95% chance is possible only by selling at a tiny gain: from 2015 to 2026, a share held for up to 1 month reached +0.1%
 after costs 95.1% of the time. But the trades that missed lost 9.1% on average, so the average trade still lost 0.35%.
 Winning often is not the same as making money.
-
-## Tip ka sach: how true are share tips?
-
-"BUY TATA STEEL, target 175, stop loss 158, 100% SURE SHOT, 5 days." In history, about 10 of 100 such trades reached the
-target first, and about 55 hit the stop loss first.
-
-- **The chances are counted, not guessed.** `tips_data.py` follows 1,005,589 trades in the 1,000 busiest NSE shares since 2006,
-  for 14 distances of the target, 14 of the stop loss and 6 lengths of time, for buying and for selling first. Distances are
-  measured in the share's own usual daily move. Companies that later failed are included. If both prices were reached on one
-  day, it counts as a loss, because the order is not known.
-- **They were checked.** Counted only up to 2020 and compared with 2021 to 2026, they were usually 2.1 points off and never
-  more than 6.6:
-
-| Said | 5% | 15% | 25% | 35% | 46% | 55% | 65% | 75% | 84% | 92% |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Happened | 4% | 12% | 23% | 33% | 45% | 54% | 64% | 74% | 84% | 92% |
-
-- **It reads real messages:** Hindi and English mixed, several targets, "double in 3 months", Hindi digits, "209 ka 240 jayega".
-  `static/js/tips.js` does this in the browser, so the message is never sent anywhere.
-- **It knows what it cannot judge:** options and futures, and shares outside the busiest 1,000. It says so instead of guessing.
-- In December 2026 we found other tools that check the sender or the wording of a tip, but none that measures how often the
-  target is reached before the stop loss. There may be one that we did not find.
 
 ## The quantitative system
 
@@ -199,7 +174,6 @@ Philippines, Colombia, Peru and Russia. A few companies are still listed twice, 
 | `nse.py`, `quant_data.py` | Collect the exchange's daily files since 2005 (in India only), and turn them into the test table |
 | `us.py` | Collects US prices for the same test in the United States |
 | `train_quant.py`, `quant_on_colab.ipynb` | Compare, choose and test the quantitative system on Google Colab |
-| `tips_data.py` | Counts what really happened after a million possible tips |
 | `quant_live.py` | Makes new scores after each market day and moves the pretend portfolio |
 | `app.py` | The server for your PC |
 | `publish.py`, `.github/workflows/publish.yml` | Save the website as plain files, and update the live one by itself |

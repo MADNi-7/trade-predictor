@@ -11,6 +11,7 @@ const healthy = () => ({
     shares: Array.from({ length: 80 }, (_, i) => ({ symbol: `S${i}`, price: 100 + i, day: 0.01, chance: { 5: 0.48, 10: 0.5, 20: 0.52 } })),
   },
   world: { updated: "2026-12-17T07:47+05:30", companies: Array(44_000).fill([]) },
+  quant: { newest: { saved: "2026-12-16T18:10+05:30", shares: Array(1000).fill([]) }, portfolio: { history: [["2026-12-15", 1_000_000], ["2026-12-16", 1_012_000]] } },
   gold: { price: 125_000, history: days.map((day, i) => [day, 125_000 + i * 100]) },
   fund: days.map((day, i) => [day, (125_000 + i * 100) / 1200]),
   ticks: { all: 500, shares: new Set(Array.from({ length: 60 }, (_, i) => `S${i}.NS`)), others: new Set() },
@@ -33,6 +34,12 @@ test("a missing, old or short worldwide list is noticed", () => {
   assert.match(problemsWhen(seen => { seen.world = null; }), /not online/);
   assert.match(problemsWhen(seen => { seen.world.updated = "2026-12-15T19:47+05:30"; }), /40 hours old/);
   assert.match(problemsWhen(seen => { seen.world.companies.length = 900; }), /Only 900 companies/);
+});
+test("old or missing quant scores and impossible portfolio jumps are noticed", () => {
+  assert.match(problemsWhen(seen => { seen.quant = null; }), /not online/);
+  assert.match(problemsWhen(seen => { seen.quant.newest.saved = "2026-12-09T18:10+05:30"; }), /7 days old/);
+  assert.match(problemsWhen(seen => { seen.quant.newest.shares.length = 300; }), /Only 300 shares/);
+  assert.match(problemsWhen(seen => { seen.quant.portfolio.history.push(["2026-12-17", 700_000]); }), /split was probably missed/);
 });
 test("silent live prices are noticed, but only while the market is open", () => {
   assert.match(problemsWhen(seen => seen.ticks.shares.clear()), /only 0 shares/);

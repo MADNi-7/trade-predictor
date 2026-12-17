@@ -4,6 +4,7 @@ import { bigRupees, change, count, day, direction, money, shortName, time } from
 import { choice, live, make, section } from "../dom.js";
 import { follow } from "../live.js";
 import { read, readWorld, save, saved } from "../store.js";
+import { scoreFact } from "./quant.js";
 import { companyLink } from "./world.js";
 
 const SPANS = { 22: "1 month", 66: "3 months", 125: "6 months", 260: "1 year" };
@@ -41,12 +42,15 @@ export default async function company(symbol, signal) {
     if (periods.length) facts.push([`Change in a ${periods.map(([name]) => name).join(", ")}`, make("span", periods.map(([, days]) => make(`b.${direction(since(days))}`, change(since(days)))))]);
   }
 
+  const score = await scoreFact(symbol);
+  if (score) facts.push(score);
+
   return [shortName(one.name),
     make("div.quote", make("div", make("h1", shortName(one.name)), make("p.dateline", `${symbol}, ${countries[one.country]}. Price in ${one.currency}.`)),
       make("div", make("p.big", live(symbol, "money", money(one.price, one.currency))), make("p", live(symbol, "day", change(one.day), direction(one.day)), " ", inRupees))),
     chart,
     make("dl.facts", facts.map(([name, value]) => make("div", make("dt", name), make("dd", value)))),
-    section("No forecast for this company", make("p", "Bhaav’s forecasts were tested only on 80 large Indian companies. Using them anywhere else would be guessing. ",
+    section("No forecast for this company", make("p", `Bhaav’s chances of a profit were tested only on 80 large Indian companies. Using them anywhere else would be guessing. ${score ? "Its quant score only compares it with other Indian shares. " : ""}`,
       make("a", { href: "#/shares" }, "See the 80 with forecasts"))),
     make("p.note", `From the list made on ${day(updated.slice(0, 10))} at ${time(updated)}. The price moves live while its market is open. The total value comes from Yahoo and may be wrong for a few companies.`)];
 }

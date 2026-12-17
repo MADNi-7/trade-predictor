@@ -19,8 +19,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write              # to add each day's scores to the branch called "record"
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: record
+          path: record
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -40,6 +46,15 @@ jobs:
         with:
           path: world
           key: world-${{ github.run_id }}
+      # Saved before the next market day begins, so nobody can change the scores after seeing the result.
+      - if: steps.publish.outputs.record == 'new'
+        working-directory: record
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Scores after $(ls scores | tail -1 | cut -d. -f1)"
+          git push -q
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

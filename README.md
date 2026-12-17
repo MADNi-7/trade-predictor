@@ -14,6 +14,8 @@ gives the honest chance of a profit or a loss. It is an MCA final year project, 
 - **Whole world** (on the Shares page): search any company in 48 countries, and sort by size or by today's change. The
   500 biggest in the world and the 500 biggest in India have a chart. There are no forecasts here, because the model was
   tested only on Indian shares.
+- **Quant:** a score from 1 to 100 for the 1,000 busiest Indian shares, new after every market day, with the reasons. A
+  portfolio of pretend money follows the scores, and every list is saved before its result is known.
 - **Gold:** today's price for 24, 22 and 18 carat, why it went up or down, and where it may go. It can also tell you
   what your own gold is worth.
 - **Practice:** buy and sell with pretend money and follow the real result. Saved only in your browser.
@@ -85,6 +87,41 @@ A 95% chance is possible only by selling at a tiny gain: from 2015 to 2026, a sh
 after costs 95.1% of the time. But the trades that missed lost 9.1% on average, so the average trade still lost 0.35%.
 Winning often is not the same as making money.
 
+## The quantitative system
+
+It works the way quantitative trading firms do, but slowly: eleven signals from past prices, one score, fixed rules, and
+tests on years it has not seen. Such firms hold a trade for minutes. This one looks once a day and holds for weeks.
+
+**The data.** `nse.py` collects the exchange's own file for every market day since 2005, so the tests include the 726
+companies that no longer trade, such as DHFL and Jet Airways. Using only today's companies would make any system look
+better than it is.
+
+**The choice.** On 2010 to 2020, four models (equal weights, linear, boosted trees, a neural network) and 48 sets of rules
+were compared. The linear model was as good as the others, so it was chosen, with 40 shares, weekly changes, and cash while
+the NIFTY 500 is below its 200-day average. Then everything was fixed.
+
+**The exam, 2021 to 2026, after costs of 0.2% to 0.6% for each purchase and sale:**
+
+| | Growth per year | Worst fall | Usual swing in a year |
+|---|---|---|---|
+| This system | 13.6% | -13.6% | 12% |
+| NIFTY 500 | 13.2% | -18.5% | 14% |
+| NIFTY 50 | 10.9% | -14.7% | 13% |
+
+What this means:
+
+- **It did not clearly beat the market.** The small lead over the NIFTY 500 could be luck: random portfolios with the same
+  rules did worse only 65% of the time. What it did better was fall less.
+- **The order is real but weak.** The strongest tenth of shares beat the middle share 56% of the time, the weakest tenth 42%.
+- **It is best at finding shares to avoid.** The weakest tenth did 1.4% worse than the average share in a month.
+- **Small shares boomed.** Holding all 1,000 shares in equal parts grew 20.6% a year before costs, with a worst fall of 26%.
+- Fancier models were a little better in the exam (link between score and result 0.083 and 0.081, against 0.077). The
+  choice had already been made, so it stays.
+
+**Every day.** After each market day GitHub makes new scores with Yahoo's prices (99.6% the same order as with the exchange's
+own) and saves them on the branch [`record`](https://github.com/MADNi-7/trade-predictor/tree/record). An order only counts
+from the first opening price after it was saved. Dividends and tax are left out everywhere.
+
 ## How the gold price is worked out
 
 India imports nearly all its gold, so the price here is: world price in dollars x rupees per dollar x (1 + import duty).
@@ -122,6 +159,10 @@ Philippines, Colombia, Peru and Russia. A few companies are still listed twice, 
 | `train_on_colab.ipynb` | All the training code in one notebook for Google Colab |
 | `make_colab_notebook.py` | Builds that notebook again after you change the code |
 | `world.py` | Makes the list of companies worldwide, with charts for the biggest (about 10 minutes) |
+| `quant.py` | The signals, the score and the portfolio rules, used by both the test and the website |
+| `nse.py`, `quant_data.py` | Collect the exchange's daily files since 2005 (in India only), and turn them into the test table |
+| `train_quant.py`, `quant_on_colab.ipynb` | Compare, choose and test the quantitative system on Google Colab |
+| `quant_live.py` | Makes new scores after each market day and moves the pretend portfolio |
 | `app.py` | The server for your PC |
 | `publish.py`, `.github/workflows/publish.yml` | Save the website as plain files, and update the live one by itself |
 | `.github/workflows/next.yml` | Waits after each update, then starts the next one, until the market has closed |
@@ -150,6 +191,7 @@ emails you, if:
 - a page or price file is missing, or prices are too old
 - a share has an impossible price or chance
 - live share prices do not arrive while the market is open
+- the quant scores are missing, more than 5 days old, or the pretend portfolio makes an impossible jump
 - the worldwide list is missing, more than 30 hours old, or much shorter than usual
 - gold in India moves away from the calculated price, which means import duty has probably changed. Replayed over 2022 to
   2026, this noticed all three real duty changes within 6 days, with false alarms on 4 of 1,196 days.
@@ -163,6 +205,9 @@ It knows about market holidays, because it asks whether NIFTY 50 is trading. To 
 2. Open [the notebook in Colab](https://colab.research.google.com/github/MADNi-7/trade-predictor/blob/main/train_on_colab.ipynb).
 3. Choose Runtime, then Run all. It takes about 20 minutes and downloads `trained_model.zip` at the end.
 4. Unpack that file into the `models` folder, start the app again, and push the new files to update the website.
+
+For the quantitative system, run `python nse.py` and `python quant_data.py` on a PC in India, upload the two files from
+`data` to the release `quant-data`, and run [its own notebook](https://colab.research.google.com/github/MADNi-7/trade-predictor/blob/main/quant_on_colab.ipynb).
 
 ## Run the checks
 

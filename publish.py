@@ -9,6 +9,7 @@ import shutil
 import time
 from datetime import datetime, timedelta
 
+import quant_live
 import world
 from app import NO_PRICES, SHARES, gold_answer, market_answer, setup_answer, share_answer
 from data import IST, ROOT
@@ -35,18 +36,36 @@ def patiently(name, make_answer):
     return None
 
 
+def tell_github(name):
+    """Tells the next steps on GitHub that something new was made, which must be kept."""
+    if "GITHUB_OUTPUT" in os.environ:
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            output.write(f"{name}=new\n")
+
+
+def refresh_quant():
+    """New scores and the portfolio, once after each market day. If anything goes wrong, yesterday's stay."""
+    try:
+        if quant_live.refresh():
+            tell_github("record")
+    except Exception as error:
+        print(f"The scores could not be made, so the old ones stay: {error!r}")
+    answer = quant_live.answer()
+    if answer:
+        save("quant", answer)
+
+
 def refresh_world(when):
     """Makes the worldwide list again if it is old. If anything goes wrong, the old one stays and the rest goes on."""
     saved = world.FOLDER / "world.json"
     if saved.exists():
-        made = json.loads(saved.read_text(encoding="utf-8"))["updated"]
-        if datetime.fromisoformat(when) - datetime.fromisoformat(made) < WORLD_AGE:
+        old = json.loads(saved.read_text(encoding="utf-8"))
+        made = old["updated"]
+        if "busy_in" in old and datetime.fromisoformat(when) - datetime.fromisoformat(made) < WORLD_AGE:
             return print(f"The worldwide list from {made} is still fresh.")
     try:
         world.main()
-        if "GITHUB_OUTPUT" in os.environ:                       # tells GitHub to keep the new list for next time
-            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                output.write("world=new\n")
+        tell_github("world")
     except Exception as error:
         print(f"The worldwide list could not be made, so the old one stays: {error!r}")
 
@@ -71,6 +90,7 @@ if __name__ == "__main__":
             raise SystemExit(f"Could not make {name}, so the website was not updated.")
         save(name, answer)
     refresh_world(when)
+    refresh_quant()
     if world.FOLDER.exists():
         shutil.copytree(world.FOLDER, SITE / "api" / "world")
     print(f"Website saved with {len(ready)} shares.")

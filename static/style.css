@@ -256,12 +256,26 @@ summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3p
 .prose { display: grid; gap: 14px; max-width: 720px; }
 .prose section { margin-top: 16px; }
 
+/* ---------- Quant ---------- */
+.quant td:nth-child(2) { line-height: 1.3; white-space: nowrap; }
+.quant td:nth-child(2) b { font-weight: 450; }
+.quant th a { text-decoration: none; }
+.quant th a:hover { text-decoration: underline; }
+.quant :is(th, td):nth-child(n+3) { text-align: left; padding-left: 22px; }
+.quant td small { color: var(--ink); line-height: 1.3; display: block; }
+.score-bar { width: 130px; text-align: left; }
+.steps > div { grid-template-columns: minmax(130px, 1.2fr) 1.4fr 74px; }
+.steps > div > :last-child { text-align: right; }
+.names { line-height: 1.6; max-width: none; }
+.plain-list { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 68ch; }
+ul.plain-list { list-style: square; }
+
 /* ---------- Phones ---------- */
 @media (max-width: 719px) {
   body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
   .top { height: 54px; gap: 12px; padding-inline: 14px; }
-  .menu { position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; background: var(--ground); border-top: 1px solid var(--ink); padding-bottom: env(safe-area-inset-bottom); }
-  .menu a { height: 56px; font-size: 15.5px; border-bottom: 0; }
+  .menu { position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; background: var(--ground); border-top: 1px solid var(--ink); padding-bottom: env(safe-area-inset-bottom); }
+  .menu a { height: 56px; font-size: 15px; border-bottom: 0; }
   .menu a[aria-current=page] { border-top-color: var(--ink); }
   .ticker { padding-inline: 14px; gap: 24px; }
   #page { padding: 20px 14px 36px; }
@@ -294,5 +308,8 @@ summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3p
   .honest small { display: none; }
   .score :is(th, td):last-child { padding-left: 12px; white-space: normal; }
   .practice :is(th, td):nth-child(5) { display: none; }
+  .quant :is(th, td):nth-child(4) { display: none; }
+  .quant .score-bar { width: 84px; }
+  .steps > div { grid-template-columns: 1fr 74px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

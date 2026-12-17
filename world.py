@@ -265,9 +265,10 @@ def main():
 
     listed = [[row["symbol"], row["name"], row["country"], float(f"{row['price']:.6g}"), row["currency"], row["day"] and round(row["day"], 4),
                round(row["value"], 1 if row["value"] < 100 else None), row["coins"]] for row in companies]
+    busy = sorted((row for row in companies if row["symbol"].endswith(".NS")), key=lambda row: -row["traded"])      # for quant_live.py
     (fresh / "world.json").write_text(json.dumps({
         "updated": datetime.now(IST).isoformat(timespec="minutes"), "countries": {code: name for code, (name, *_) in COUNTRIES.items()},
-        "rupees": {name: float(f"{rate:.6g}") for name, rate in rupees.items()}, "charts": charts, "companies": listed,
+        "rupees": {name: float(f"{rate:.6g}") for name, rate in rupees.items()}, "charts": charts, "companies": listed, "busy_in": [row["symbol"] for row in busy[:1300]],
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     shutil.rmtree(FOLDER, ignore_errors=True)
     fresh.rename(FOLDER)

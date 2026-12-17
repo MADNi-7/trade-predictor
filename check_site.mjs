@@ -7,13 +7,13 @@ import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const SITE = "https://madni-7.github.io/trade-predictor/";
-const FILES = ["", "style.css", "js/main.js", "js/live.js", "js/pages/share.js", "js/pages/world.js", "js/pages/company.js", "js/pages/gold.js", "sw.js", "manifest.webmanifest"];
+const FILES = ["", "style.css", "js/main.js", "js/live.js", "js/pages/share.js", "js/pages/world.js", "js/pages/company.js", "js/pages/quant.js", "js/pages/gold.js", "sw.js", "manifest.webmanifest"];
 const LISTEN_FOR = 60_000;          // how long to wait for live prices
 const ENOUGH_SHARES = 10;           // at least this many shares should move in that time
 const GOLD_FUND = "GOLDBEES.NS";    // a fund that holds gold in India, so its price includes the real import duty
 
 /** Everything that looks wrong, in plain words. An empty list means all is well. */
-export function findProblems({ missing, market, gold, setup, world, open, ticks, fund, now }) {
+export function findProblems({ missing, market, gold, setup, world, quant, open, ticks, fund, now }) {
   const problems = missing.map(name => `This file is not online: ${name || "the front page"}`);
   if (!market || !gold || !setup) return [...problems, "The price files could not be read, so nothing else was checked."];
 
@@ -32,6 +32,15 @@ export function findProblems({ missing, market, gold, setup, world, open, ticks,
     const age = (now - new Date(world.updated)) / 36e5;
     if (age > 30) problems.push(`The list of companies worldwide is ${Math.round(age)} hours old. It should be made twice a day: look at "Update website" in the Actions tab.`);
     if (world.companies.length < 35_000) problems.push(`Only ${world.companies.length} companies are on the worldwide list.`);
+  }
+
+  if (!quant) problems.push("The quant scores are not online.");
+  else {
+    const age = (now - new Date(quant.newest.saved)) / 864e5;
+    if (age > 5) problems.push(`The quant scores are ${Math.floor(age)} days old. They should be new after every market day.`);
+    if (quant.newest.shares.length < 800) problems.push(`Only ${quant.newest.shares.length} shares have a quant score.`);
+    const worth = quant.portfolio.history.map(row => row[1]), jump = worth.slice(1).find((value, i) => Math.abs(value / worth[i] - 1) > 0.12);
+    if (jump) problems.push(`The pretend portfolio moved more than 12% in one day, to ${jump} rupees. A share split was probably missed.`);
   }
 
   const shift = dutyShift(gold.history, fund);
@@ -106,9 +115,9 @@ async function listen(market) {
 async function main() {
   const now = new Date(), missing = [];
   for (const name of FILES) if (!await read(name)) missing.push(name);
-  const [market, gold, setup, world, open, fund] = await Promise.all([readJson("market"), readJson("gold"), readJson("setup"), readJson("world/world"), marketIsOpen(now), fundPrices()]);
+  const [market, gold, setup, world, quant, open, fund] = await Promise.all([readJson("market"), readJson("gold"), readJson("setup"), readJson("world/world"), readJson("quant"), marketIsOpen(now), fundPrices()]);
   const ticks = market ? await listen(market) : { all: 0, shares: new Set(), others: new Set() };
-  const problems = findProblems({ missing, market, gold, setup, world, open, ticks, fund, now });
+  const problems = findProblems({ missing, market, gold, setup, world, quant, open, ticks, fund, now });
 
   const report = [
     problems.length ? `**${problems.length} problem${problems.length > 1 ? "s" : ""} found**` : "**All is well**", "",
@@ -116,6 +125,7 @@ async function main() {
     `- Market: ${open ? "open" : "closed, so live share prices were not expected"}`,
     market && `- Prices updated: ${market.updated}, ${market.shares.length} shares`,
     world && `- Companies worldwide: ${world.companies.length}, list made ${world.updated}`,
+    quant && `- Quant scores: ${quant.newest.shares.length}, after ${quant.newest.day}. Pretend portfolio: ${quant.portfolio.history.at(-1)?.[1] ?? quant.portfolio.start_money} rupees`,
     `- Live prices in ${LISTEN_FOR / 1000} seconds: ${ticks.all} in all, for ${ticks.shares.size} shares and ${[...ticks.others].join(", ") || "nothing else"}`,
     gold && `- Gold: ${Math.round(gold.price)} rupees for 10 grams, ${(dutyShift(gold.history, fund) * 100).toFixed(1)}% away from its usual distance to the Indian gold fund`,
   ].filter(line => line !== null && line !== undefined && line !== false).join("\n");

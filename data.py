@@ -44,12 +44,12 @@ def yahoo_prices(ticker, **params):
     return prices
 
 
-def _fill_recent_gaps(symbol, prices):
+def fill_recent_gaps(prices, read_hourly):
     """Yahoo is often a day late with daily rows, so rebuild those from hourly prices."""
     recent = prices.index[-6:]
     missing = recent[prices.loc[recent, "close"].isna()]
     if len(missing):
-        hourly = _ask_yahoo(symbol, range="5d", interval="60m").dropna(subset=["close"])
+        hourly = read_hourly().dropna(subset=["close"])
         daily = hourly.groupby(hourly.index.normalize().tz_localize(None)).agg(
             {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"})
         for day in missing.intersection(daily.index):
@@ -95,7 +95,7 @@ def fetch_with_today(symbol, start=START, clock=None):
 
     # One factor per day, so that open, high, low and close all allow for dividends.
     factor = (prices.pop("adjclose") / prices["close"]).ffill()
-    prices = _fill_recent_gaps(symbol, prices)
+    prices = fill_recent_gaps(prices, lambda: _ask_yahoo(symbol, range="5d", interval="60m"))
     prices[OHLC] = prices[OHLC].mul(factor, axis=0)
     prices["dividends"] = factor.ffill()                   # lets the app show prices the way NSE quotes them
     prices = prices[(prices[OHLC] > 0).all(axis=1)]        # drops empty days and zero prices

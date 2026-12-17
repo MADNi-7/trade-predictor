@@ -7,13 +7,14 @@ import about from "./pages/about.js";
 import company from "./pages/company.js";
 import gold from "./pages/gold.js";
 import practice from "./pages/practice.js";
+import quant from "./pages/quant.js";
 import record from "./pages/record.js";
 import share from "./pages/share.js";
 import shares, { rail } from "./pages/shares.js";
 import today from "./pages/today.js";
 import world from "./pages/world.js";
 
-const PAGES = { "": today, shares, share, world, company, gold, practice, record, about };
+const PAGES = { "": today, shares, share, world, company, quant, gold, practice, record, about };
 const UNDER_SHARES = ["share", "world", "company"];              // pages that belong to "Shares" in the menu
 const $ = id => document.getElementById(id);
 const address = () => location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
@@ -87,7 +88,7 @@ async function lookForNewPrices() {
   try {
     if (await refresh()) {
       // The worldwide pages do not use these files, so they stay as they are, with the words typed there.
-      if (["world", "company"].includes(address()[0])) $("rail").replaceChildren(...rail(null));
+      if (["world", "company", "quant"].includes(address()[0])) $("rail").replaceChildren(...rail(null));
       else await showPage({ stay: true });
     }
   } catch (error) {

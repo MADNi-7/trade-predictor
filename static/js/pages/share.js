@@ -5,6 +5,7 @@ import { choice, live, make, section, table } from "../dom.js";
 import { calmly, isLive } from "../live.js";
 import { quote, readShare, save, saved, store } from "../store.js";
 import { addPractice } from "./practice.js";
+import { scoreFact } from "./quant.js";
 import { star } from "./shares.js";
 
 const SPANS = { 22: "1 month", 66: "3 months", 125: "6 months", 250: "1 year" };
@@ -17,7 +18,7 @@ function yearRange(line) {
     make("span", price(line.low)), make("div", dot), make("span", price(line.high)));
 }
 
-function facts(line, file) {
+function facts(line, file, score) {
   const traded = file.volume.at(file.onlyPrice ? -2 : -1), busy = traded / file.usual_volume;
   const rows = [
     ["Lowest and highest in a year", yearRange(line)],
@@ -25,6 +26,7 @@ function facts(line, file) {
     ["Usual move in a day", percent(line.swing, 1)],
     [file.unfinished ? "Shares traded so far today" : "Shares traded", `${count(traded)}, ${busy.toFixed(1)} times the usual day`],
     ["Sector", line.sector],
+    ...(score ? [score] : []),
   ];
   return make("dl.facts", rows.map(([name, value]) => make("div", make("dt", name), make("dd", value))));
 }
@@ -94,7 +96,7 @@ function slip(file, line, { amount, hold }) {
 export default async function share(symbol, signal) {
   const line = quote(symbol);
   if (!line) return ["Not found", make("h1", "No such share"), make("p", "Pick one from the ", make("a", { href: "#/shares" }, "list of shares"), ".")];
-  const file = await readShare(symbol), trade = saved("trade", { amount: 10000, hold: 10 });
+  const [file, score] = await Promise.all([readShare(symbol), scoreFact(`${symbol}.NS`)]), trade = saved("trade", { amount: 10000, hold: 10 });
   let span = saved("span", 125);
   const chart = make("div"), result = make("div", { "aria-live": "polite" });
 
@@ -126,7 +128,7 @@ export default async function share(symbol, signal) {
       make("a", { href: `https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(symbol)}`, rel: "noopener" }, "Open on NSE"))),
       make("div", make("p.big", live(symbol, "price", price(line.price))), make("p", moved)), star(symbol)),
     choice("Show", SPANS, span, value => { span = Number(value); save("span", span); drawChart(); }),
-    chart, facts(line, file),
+    chart, facts(line, file, score),
     section("What if you buy?",
       make("div.filters", make("label.pick", make("span", "Amount in rupees"), amount),
         choice("Keep it for", store.setup.holds, trade.hold, value => { trade.hold = Number(value); save("trade", trade); drawChart(); drawResult(); })),

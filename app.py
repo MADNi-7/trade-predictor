@@ -14,6 +14,7 @@ from flask import Flask, Response, jsonify, send_from_directory
 
 import data
 import gold
+import quant_live
 from features import (DAY_QUESTIONS, HOLDS, JUMP, PICKS, TARGETS, TRADE_COST, make_day_outcomes, make_features,
                       make_market_features)
 from model import chance, nearly_sure_target, predict_trade, reach_target
@@ -234,6 +235,16 @@ def share(symbol):
 @app.get("/api/gold.json")
 def gold_prices():
     return send(lambda: gold_answer(this_half_hour()))
+
+
+@app.get("/api/quant.json")
+def quant_scores():
+    """The scores, if  python quant_live.py  was run here, or else the ones from the live website."""
+    answer = quant_live.answer()
+    if answer:
+        return jsonify(answer)
+    reply = requests.get("https://madni-7.github.io/trade-predictor/api/quant.json", timeout=60)
+    return Response(reply.content, reply.status_code, mimetype="application/json")
 
 
 @app.get("/api/world/<path:name>")

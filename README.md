@@ -124,6 +124,7 @@ Philippines, Colombia, Peru and Russia. A few companies are still listed twice, 
 | `world.py` | Makes the list of companies worldwide, with charts for the biggest (about 10 minutes) |
 | `app.py` | The server for your PC |
 | `publish.py`, `.github/workflows/publish.yml` | Save the website as plain files, and update the live one by itself |
+| `.github/workflows/next.yml` | Waits after each update, then starts the next one, until the market has closed |
 | `check_site.mjs`, `.github/workflows/check.yml` | Checks the live website twice on every market day |
 | `static/` | The pages: `js/pages/` has one file for each page, `js/live.js` has the live prices |
 | `tests/` | Checks that the model never sees the future, that the sums are right, and that no company is lost or doubled |
@@ -132,8 +133,9 @@ Philippines, Colombia, Peru and Russia. A few companies are still listed twice, 
 
 - **While a page is open,** new prices come straight from Yahoo Finance to the browser and move by themselves. If that
   stream is not available, the page keeps the prices from the last update.
-- **GitHub updates the website by itself** about every 30 minutes on weekdays from 9:41 am to 4:11 pm India time, and at
-  about 7:47 am and 7:47 pm every day. It sometimes starts late or skips a turn. The bottom of each page shows the time.
+- **GitHub updates the website by itself** about every 30 minutes on weekdays while the market is open, and at about
+  7:47 am and 7:47 pm every day. GitHub's timer is often late or skips a turn, so each update also starts the next one
+  until the market has closed. The timer still has to start the first one. The bottom of each page shows the time.
 - The worldwide list is made twice a day. Prices of the companies on screen still move live, though some exchanges send
   them up to 20 minutes late. If Yahoo fails, the old list stays and everything else is updated as usual.
 - The chances use finished market days only, so they change once a day, after the close.

@@ -1,0 +1,51 @@
+name: Start the next update
+
+# GitHub's timer is often hours late. So every update of the website starts this, which waits
+# and then starts the next update, until the market has closed. The timer only has to work once a day.
+# To stop it, disable this workflow on the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      after:
+        description: The number of the update that has just finished
+        required: true
+
+permissions:
+  actions: write                 # allows it to press "Run workflow"
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      TZ: Asia/Kolkata
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      AFTER: ${{ inputs.after }}
+    steps:
+      - name: Wait for the right time
+        id: wait
+        run: |
+          now=$(( 10#$(date +%H) * 60 + 10#$(date +%M) ))      # minutes since midnight in India
+          next=$(( now + 27 ))                                 # an update takes about 3 minutes, so one every half hour
+          first=$(( 9 * 60 + 20 ))                             # just after the market opens
+          last=$(( 16 * 60 + 5 ))                              # late enough for one update after the market closes
+          if (( next < first )); then next=$first; fi
+          if (( $(date +%u) > 5 || next > last || next - now > 340 )); then
+            echo "No update is due soon. GitHub's timer starts the next one."
+            exit
+          fi
+          echo "The next update is in $(( next - now )) minutes."
+          sleep $(( (next - now) * 60 ))
+          echo "due=yes" >> "$GITHUB_OUTPUT"
+      - name: Start the update, unless a newer one has already started
+        if: steps.wait.outputs.due == 'yes'
+        run: |
+          for pause in 20 60 0; do
+            if newest=$(gh run list --workflow publish.yml --limit 1 --json databaseId --jq '.[0].databaseId'); then
+              if [[ "$newest" != "$AFTER" ]]; then echo "A newer update has already started."; exit; fi
+              if gh workflow run publish.yml --ref main; then exit; fi
+            fi
+            sleep $pause
+          done
+          exit 1

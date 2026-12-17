@@ -29,7 +29,7 @@ jobs:
           now=$(( 10#$(date +%H) * 60 + 10#$(date +%M) ))      # minutes since midnight in India
           next=$(( now + 27 ))                                 # an update takes about 3 minutes, so one every half hour
           first=$(( 9 * 60 + 20 ))                             # just after the market opens
-          last=$(( 16 * 60 + 5 ))                              # late enough for one update after the market closes
+          last=$(( 17 * 60 + 5 ))                              # late enough for two updates after 4 pm, when the new quant scores are made
           if (( next < first )); then next=$first; fi
           if (( $(date +%u) > 5 || next > last || next - now > 340 )); then
             echo "No update is due soon. GitHub's timer starts the next one."

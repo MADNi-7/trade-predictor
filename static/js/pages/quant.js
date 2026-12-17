@@ -129,7 +129,7 @@ function method(quant) {
     make("p.note", "Longer bars count more. These sizes were learnt from the past, not chosen by hand. Signals that say nearly the same thing share their weight, so one of a pair can look odd alone."),
     make("ol.plain-list", make("li", `Every market day after the close, score the ${count(1000)} shares that trade the most.`), make("li", `Once a week, hold the ${rules.shares} strongest in equal parts.`),
       make("li", `Keep a share until it falls out of the top ${rules.keep}, because every change costs 0.2% to 0.6%.`), make("li", "Hold cash while the NIFTY 500 is below its average of 200 days.")),
-    make("p", `These rules were the best of ${report.tried} on 2010 to 2020, and were then fixed before the exam. In practice fancier models did about equally well, so the simple one was chosen. In the exam they found a little more: the link between score and result was ${models.linear.link.toFixed(3)} for this simple one, ${models["boosted trees"].link.toFixed(3)} for boosted trees and ${models["neural network"].link.toFixed(3)} for a neural network. Zero would be pure guessing, and 1 would be perfect.`));
+    make("p", `These rules were chosen from ${report.tried} sets, using 2010 to 2020 only, and were fixed before the exam. In practice fancier models did about equally well, so the simple one was chosen. In the exam they found a little more: the link between score and result was ${models.linear.link.toFixed(3)} for this simple one, ${models["boosted trees"].link.toFixed(3)} for boosted trees and ${models["neural network"].link.toFixed(3)} for a neural network. Zero would be pure guessing, and 1 would be perfect.`));
 }
 
 export default async function quantPage(_, signal) {

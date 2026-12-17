@@ -44,15 +44,16 @@ def tell_github(name):
 
 
 def refresh_quant():
-    """New scores and the portfolio, once after each market day. If anything goes wrong, yesterday's stay."""
-    try:
-        if quant_live.refresh():
-            tell_github("record")
-    except Exception as error:
-        print(f"The scores could not be made, so the old ones stay: {error!r}")
-    answer = quant_live.answer()
-    if answer:
-        save("quant", answer)
+    """New scores and portfolios, once after each market day. If anything goes wrong, yesterday's stay."""
+    for name, market in quant_live.MARKETS.items():
+        try:
+            if quant_live.refresh(market):
+                tell_github("record")
+        except Exception as error:
+            print(f"The scores for {name} could not be made, so the old ones stay: {error!r}")
+        answer = quant_live.answer(market)
+        if answer:
+            save(market["model"], answer)
 
 
 def refresh_world(when):
@@ -61,7 +62,7 @@ def refresh_world(when):
     if saved.exists():
         old = json.loads(saved.read_text(encoding="utf-8"))
         made = old["updated"]
-        if "busy_in" in old and datetime.fromisoformat(when) - datetime.fromisoformat(made) < WORLD_AGE:
+        if "busy_us" in old and datetime.fromisoformat(when) - datetime.fromisoformat(made) < WORLD_AGE:
             return print(f"The worldwide list from {made} is still fresh.")
     try:
         world.main()

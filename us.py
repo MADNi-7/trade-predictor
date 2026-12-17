@@ -6,7 +6,6 @@ data looks better than it should. train_quant.py measures how much, by leaving o
     python us.py          (much faster on Google Colab than at home; saves data/us.parquet)
 """
 import json
-import re
 from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
@@ -16,19 +15,14 @@ import world
 from data import OHLC, ROOT
 
 FILE = ROOT / "data" / "us.parquet"
-EXCHANGES = {"NYQ", "NMS", "NGM", "NCM", "ASE"}          # New York, the three Nasdaq groups and NYSE American; not the street market
 LIST = "https://madni-7.github.io/trade-predictor/api/world/world.json"
 SINCE = 1104537600                                       # 1 January 2005
-# Bond funds, and companies that hold only cash until they buy another one. Their prices hardly move, so they are no real choice.
-NO_COMPANY = re.compile(r"\b(funds?|muni\w*|municipal|acquisition (corp\w*|co\w*|inc|limited|holdings)|income trust|term trust|bdc|lending corp\w*|physical \w+|"
-                        r"credit opportunities|strategic income|high income|dividend & income|preferred (&|and) income|opportunities trust)\b", re.IGNORECASE)
 
 
 def ordinary(symbols):
     """Those of these US symbols that are ordinary shares on a big exchange."""
     quotes = {quote["symbol"]: quote for quote in world.Yahoo().listings("us")}
-    return [symbol for symbol in symbols if symbol in quotes and quotes[symbol].get("exchange") in EXCHANGES
-            and not NO_COMPANY.search(quotes[symbol].get("longName") or quotes[symbol].get("shortName") or "")]
+    return [symbol for symbol in symbols if symbol in quotes and world.is_ordinary(quotes[symbol].get("exchange"), quotes[symbol].get("longName") or quotes[symbol].get("shortName") or "")]
 
 
 def read_share(symbol):

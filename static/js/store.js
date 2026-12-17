@@ -17,7 +17,7 @@ export function read(name) {
 export const readShare = symbol => read(`share/${encodeURIComponent(symbol)}`);
 
 /** The quantitative scores, or null if there are none yet. */
-export const readQuant = () => read("quant").catch(error => { if (/404/.test(error.message)) return null; throw error; });
+export const readQuant = (file = "quant") => read(file).catch(error => { if (/404/.test(error.message)) return null; throw error; });
 
 /** The worldwide list is big and changes twice a day, so it is read only when needed and kept for a while. */
 let world = null;

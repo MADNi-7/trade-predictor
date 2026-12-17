@@ -13,10 +13,8 @@ import pandas as pd
 
 from data import OHLC, ROOT, yahoo_prices
 from nse import FOLDER
-from quant import HISTORY, MONTH, SIGNALS, UNIVERSE, WEEK, make_signals, rank
+from quant import HISTORY, LEAST_PRICE, LEAST_SWING, MONTH, SIGNALS, UNIVERSE, WEEK, make_signals, rank
 
-LEAST_PRICE = 5.0                        # rupees or dollars; cheaper shares jump by whole percents with every tick
-LEAST_SWING = 0.004                      # US only: a share that hardly moves is waiting for an agreed takeover, or holds only cash
 GAP = 0.205                              # no share may open further than 20% from its last close
 DEMERGERS = {("ADANIENT", "2015-06-03"): 0.1705}     # split into several companies, with an opening price that hid it: new price / old
 
@@ -130,9 +128,7 @@ def build(market):
         parts.append(rows.assign(share=number).rename_axis("date").reset_index())
         names.append((number, symbol, prices["date"].iloc[-1]))
     rows = pd.concat(parts, ignore_index=True)
-    rows["listed"] = rows["trend_year"].notna() & rows["days"].ge(HISTORY) & rows["price"].ge(LEAST_PRICE)
-    if market == "us":
-        rows["listed"] &= rows["swing"] >= LEAST_SWING
+    rows["listed"] = rows["trend_year"].notna() & rows["days"].ge(HISTORY) & rows["price"].ge(LEAST_PRICE) & rows["swing"].ge(LEAST_SWING[market])
     busiest = rows["size"].where(rows["listed"]).groupby(rows["date"]).rank(ascending=False)
     rows["listed"] &= busiest <= UNIVERSE
     rows["busy_place"] = busiest.where(rows["listed"]).fillna(0).astype("int16")

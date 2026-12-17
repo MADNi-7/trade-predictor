@@ -237,13 +237,13 @@ def gold_prices():
     return send(lambda: gold_answer(this_half_hour()))
 
 
-@app.get("/api/quant.json")
-def quant_scores():
+@app.get("/api/<any(quant, quant_us):name>.json")
+def quant_scores(name):
     """The scores, if  python quant_live.py  was run here, or else the ones from the live website."""
-    answer = quant_live.answer()
+    answer = quant_live.answer(next(market for market in quant_live.MARKETS.values() if market["model"] == name))
     if answer:
         return jsonify(answer)
-    reply = requests.get("https://madni-7.github.io/trade-predictor/api/quant.json", timeout=60)
+    reply = requests.get(f"https://madni-7.github.io/trade-predictor/api/{name}.json", timeout=60)
     return Response(reply.content, reply.status_code, mimetype="application/json")
 
 

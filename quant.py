@@ -9,6 +9,9 @@ import pandas as pd
 YEAR, MONTH, WEEK = 252, 21, 5          # in market days
 UNIVERSE = 1000                         # the shares that trade the most, judged only by the past
 HISTORY = YEAR + 10                     # days of prices a share needs before it gets a score
+LEAST_PRICE = 5.0                       # rupees or dollars; cheaper shares jump by whole percents with every tick
+# In the US a share that hardly moves is waiting for an agreed takeover, or holds only cash. It would look wonderfully calm.
+LEAST_SWING = {"in": 0.0, "us": 0.004}
 
 # What each signal looks at. The order is also the order on the website.
 SIGNALS = {

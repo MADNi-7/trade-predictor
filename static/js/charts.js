@@ -95,6 +95,7 @@ export function candles(share, days, range, text = price) {
         `8 in 10 trades should be between ${price(bad[i - last])} and ${price(good[i - last])}`];
       const before = i ? close[i - 1] : share.close[from - 1];
       const moved = before ? close[i] / before - 1 : 0;
+      if (share.onlyPrice && i === last) return [make("b", day(dates[i])), figure("Price", text(close[i])), make(`b.${direction(moved)}`, change(moved))];
       return [make("b", day(dates[i])), figure("Open", text(open[i])), figure("High", text(high[i])), figure("Low", text(low[i])),
         figure("Close", text(close[i])), make(`b.${direction(moved)}`, change(moved))];
     },

@@ -18,12 +18,12 @@ function yearRange(line) {
 }
 
 function facts(line, file) {
-  const busy = file.volume.at(-1) / file.usual_volume;
+  const traded = file.volume.at(file.onlyPrice ? -2 : -1), busy = traded / file.usual_volume;
   const rows = [
     ["Lowest and highest in a year", yearRange(line)],
     ["Change in a week, month, year", make("span", [line.week, line.month, line.year].map(value => make(`b.${direction(value)}`, change(value))))],
     ["Usual move in a day", percent(line.swing, 1)],
-    [file.unfinished ? "Shares traded so far today" : "Shares traded", `${count(file.volume.at(-1))}, ${busy.toFixed(1)} times the usual day`],
+    [file.unfinished ? "Shares traded so far today" : "Shares traded", `${count(traded)}, ${busy.toFixed(1)} times the usual day`],
     ["Sector", line.sector],
   ];
   return make("dl.facts", rows.map(([name, value]) => make("div", make("dt", name), make("dd", value))));
@@ -35,15 +35,22 @@ function verdict(chance) {
   return "That is close to a coin flip.";
 }
 
-/** Moves today's candle to the newest price, or starts a new one if the market has just opened. */
-function moveCandle(file, now) {
+/**
+ * Moves today's candle to the newest price, or starts a new one if the last update was before the market opened.
+ * Live prices come without the day's open, high and low, so a new candle is only a dash at the price until the next update.
+ */
+export function moveCandle(file, now) {
   if (file.dates.at(-1) !== todayInIndia()) {
     if (!marketHours().open) return;
     file.dates.push(todayInIndia());
     file.volume.push(0);
-    for (const column of ["open", "high", "low", "close"]) file[column].push(now);
+    file.onlyPrice = true;
   }
   const last = file.dates.length - 1;
+  if (file.onlyPrice) {
+    for (const column of ["open", "high", "low", "close"]) file[column][last] = now;
+    return;
+  }
   file.close[last] = now;
   file.high[last] = Math.max(file.high[last], now);
   file.low[last] = Math.min(file.low[last], now);
@@ -124,5 +131,5 @@ export default async function share(symbol, signal) {
       make("div.filters", make("label.pick", make("span", "Amount in rupees"), amount),
         choice("Keep it for", store.setup.holds, trade.hold, value => { trade.hold = Number(value); save("trade", trade); drawChart(); drawResult(); })),
       warning, result),
-    make("p.note", `Chances use prices up to the close on ${longDay(file.unfinished ? file.dates.at(-2) : file.dates.at(-1))}. They change once a day.`)];
+    make("p.note", `Chances use prices up to the close on ${longDay(file.unfinished || file.onlyPrice ? file.dates.at(-2) : file.dates.at(-1))}. They change once a day.`)];
 }

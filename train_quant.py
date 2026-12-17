@@ -305,10 +305,9 @@ def united_states():
         values = run_portfolio(by_week(rows, rows.loc[scores.index, "date"].unique()), scores, india_index, rules)[0]
         india[name] = {**summary(values), "everyone": summary(everyone(rows, values.index, rules["from"]))["per_year"]}
     print("India, all against only the living:", {name: {key: round(value, 4) for key, value in one.items()} for name, one in india.items()})
-    report = {"model": best, "link": marks[best], **take_exam(table, index, exam_scores[best], rules, "us"), "models": practice_marks, "models_exam": marks,
-              "india": india, "companies": int(scored["share"].nunique())}
-    from_rows = {"Indian weights": india_scored, "American weights": scored, "weights from both": pd.concat([india_scored, scored])}[best]
-    save("quant_us.json", {"trained_up_to": str(scored["date"].max().date()), "weights": dict(zip(NAMES, ridge(from_rows).tolist())), "rules": rules, "report": report})
+    report = {"model": best, "practice": {name: practice_marks[best][name] for name in ("link", "sure", "top_beat", "bottom_beat")}, "link": marks[best],
+              **take_exam(table, index, exam_scores[best], rules, "us"), "india": india, "companies": int(scored["share"].nunique())}
+    save("quant_us.json", {"report": report})
 
 
 if __name__ == "__main__":

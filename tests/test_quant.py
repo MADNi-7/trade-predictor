@@ -112,9 +112,6 @@ class Rules(unittest.TestCase):
         self.assertLess(quant.trade_cost(1), 0.0021)
 
 
-INDIA, US = quant_live.MARKETS["India"], quant_live.MARKETS["United States"]
-
-
 class LiveDoesWhatWasTested(unittest.TestCase):
     def setUp(self):
         self.prices = {f"S{i}.NS": made_up(420, seed=i + 10) for i in range(30)}
@@ -125,12 +122,12 @@ class LiveDoesWhatWasTested(unittest.TestCase):
     def live(self, first, last, late=False):
         days = self.index.index
         evening = lambda day: datetime(day.year, day.month, day.day, 18, 0, tzinfo=IST)
-        book = quant_live.new_portfolio(days[first], evening(days[first]), INDIA)
+        book = quant_live.new_portfolio(days[first], evening(days[first]))
         cut = lambda table, day: table[table.index <= day]
-        quant_live.give_orders(book, quant_live.make_scores({name: cut(table, days[first]) for name, table in self.prices.items()}, days[first], self.numbers, INDIA), self.index, days[first], self.numbers["rules"], evening(days[first]) if not late else evening(days[first + 1]).replace(hour=12))
+        quant_live.give_orders(book, quant_live.make_scores({name: cut(table, days[first]) for name, table in self.prices.items()}, days[first], self.numbers), self.index, days[first], self.numbers["rules"], evening(days[first]) if not late else evening(days[first + 1]).replace(hour=12))
         # Scores inside walk() must be made from that day's prices only, so walk one day at a time, as GitHub does
         for i in range(first + 1, last + 1):
-            quant_live.walk(book, {name: cut(table, days[i]) for name, table in self.prices.items()}, cut(self.index, days[i]), self.numbers, evening(days[i]), INDIA)
+            quant_live.walk(book, {name: cut(table, days[i]) for name, table in self.prices.items()}, cut(self.index, days[i]), self.numbers, evening(days[i]))
         return book
 
     def test_orders_saved_after_the_opening_wait_for_the_next_one(self):
@@ -145,7 +142,7 @@ class LiveDoesWhatWasTested(unittest.TestCase):
         before = set(book["held"])
         late = datetime(days[288].year, days[288].month, days[288].day, 18, 0, tzinfo=IST)
         cut = lambda table: table[table.index <= days[288]]
-        quant_live.walk(book, {name: cut(table) for name, table in self.prices.items()}, cut(self.index), self.numbers, late, INDIA)
+        quant_live.walk(book, {name: cut(table) for name, table in self.prices.items()}, cut(self.index), self.numbers, late)
         self.assertEqual((set(book["held"]), book["days"], book["orders"]["after"]), (before, 8, str(days[285].date())))
 
     def test_the_live_portfolio_matches_the_test(self):
@@ -161,7 +158,7 @@ class LiveDoesWhatWasTested(unittest.TestCase):
         values, _, held = train_quant.run_portfolio(train_quant.by_week(rows, rows["date"].unique()), scores, index, self.numbers["rules"])
         weeks = (last - first) // 5
         # The test counts from opening price to opening price, the live portfolio is valued at closing prices
-        self.assertAlmostEqual(quant_live.value_of(book) / INDIA["start_money"], values.iloc[weeks - 1], delta=0.02)
+        self.assertAlmostEqual(quant_live.value_of(book) / quant_live.START_MONEY, values.iloc[weeks - 1], delta=0.02)
         self.assertEqual(len(book["held"]), 5)
 
     def test_money_is_never_made_up(self):
@@ -173,7 +170,7 @@ class LiveDoesWhatWasTested(unittest.TestCase):
     def test_below_its_average_it_holds_cash(self):
         self.index["close"] = np.linspace(200, 100, 420)
         book = self.live(280, 300)
-        self.assertEqual((book["held"], quant_live.value_of(book)), ({}, INDIA["start_money"]))
+        self.assertEqual((book["held"], quant_live.value_of(book)), ({}, quant_live.START_MONEY))
 
     def test_a_share_stuck_at_its_limit_cannot_be_bought(self):
         day = self.index.index[281]
@@ -185,16 +182,8 @@ class LiveDoesWhatWasTested(unittest.TestCase):
 class FinishedDays(unittest.TestCase):
     def test_today_counts_only_after_the_close(self):
         table = made_up(10, start="2026-12-07")
-        last = lambda hour, market=INDIA: quant_live.finished_days(table, datetime(2026, 12, 17, hour, 5, tzinfo=IST), market).index[-1].day
+        last = lambda hour: quant_live.finished_days(table, datetime(2026, 12, 17, hour, 5, tzinfo=IST)).index[-1].day
         self.assertEqual((last(11), last(16)), (16, 17))
-        self.assertEqual((last(2, US), last(4, US)), (15, 16))                         # New York closes at 2:30 am in India, on the day before
-
-    def test_american_orders_count_before_new_york_opens(self):
-        day = pd.Timestamp("2026-12-17")
-        saved = lambda hour: {"saved": datetime(2026, 12, 17, hour, 0, tzinfo=IST).isoformat()}
-        self.assertTrue(quant_live.in_time(saved(9), day, US))
-        self.assertTrue(quant_live.in_time(saved(19), day, US))
-        self.assertFalse(quant_live.in_time(saved(21), day, US))                       # it opens at 8 pm in India
 
     def test_an_empty_newest_day_is_filled_from_the_quote(self):
         table = made_up(300, start="2025-10-01")
@@ -203,7 +192,7 @@ class FinishedDays(unittest.TestCase):
         table.iloc[-1] = np.nan
         when = datetime(last.year, last.month, last.day, 15, 29, tzinfo=IST)
         quote = {"regularMarketTime": when.timestamp(), "regularMarketOpen": 100, "regularMarketDayHigh": 103, "regularMarketDayLow": 99, "regularMarketPrice": 102, "regularMarketVolume": 5000}
-        out = quant_live.tidy_prices(table, "X.NS", {"X.NS": quote}, when.replace(hour=18), INDIA, lambda: self.fail("the quote was enough"))
+        out = quant_live.tidy_prices(table, "X.NS", {"X.NS": quote}, when.replace(hour=18), lambda: self.fail("the quote was enough"))
         self.assertEqual((out.index[-1], out["volume"].iloc[-1]), (last, 5000))
 
 

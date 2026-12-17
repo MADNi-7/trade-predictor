@@ -118,6 +118,17 @@ What this means:
 - Fancier models were a little better in the exam (link between score and result 0.083 and 0.081, against 0.077). The
   choice had already been made, so it stays.
 
+**The United States.** The same rules were taken there without any change, with prices from Yahoo (`us.py`). It did not work:
+
+| 2021 to 2026, after costs | Growth per year | Worst fall |
+|---|---|---|
+| This system in the US | 5.3% | -17.8% |
+| S&P 500 | 10.5% | -25.2% |
+
+On the practice years 2010 to 2020 the order was close to guessing there (the strongest tenth beat the middle share 49.9% of
+the time). So there are no scores for US shares. Yahoo forgets companies that failed, which can flatter a test. In India,
+where they are known, leaving them out changed the growth only from 13.6% to 13.3% a year.
+
 **Every day.** After each market day GitHub makes new scores with Yahoo's prices (99.6% the same order as with the exchange's
 own) and saves them on the branch [`record`](https://github.com/MADNi-7/trade-predictor/tree/record). An order only counts
 from the first opening price after it was saved. Dividends and tax are left out everywhere.
@@ -161,6 +172,7 @@ Philippines, Colombia, Peru and Russia. A few companies are still listed twice, 
 | `world.py` | Makes the list of companies worldwide, with charts for the biggest (about 10 minutes) |
 | `quant.py` | The signals, the score and the portfolio rules, used by both the test and the website |
 | `nse.py`, `quant_data.py` | Collect the exchange's daily files since 2005 (in India only), and turn them into the test table |
+| `us.py` | Collects US prices for the same test in the United States |
 | `train_quant.py`, `quant_on_colab.ipynb` | Compare, choose and test the quantitative system on Google Colab |
 | `quant_live.py` | Makes new scores after each market day and moves the pretend portfolio |
 | `app.py` | The server for your PC |
@@ -206,7 +218,7 @@ It knows about market holidays, because it asks whether NIFTY 50 is trading. To 
 3. Choose Runtime, then Run all. It takes about 20 minutes and downloads `trained_model.zip` at the end.
 4. Unpack that file into the `models` folder, start the app again, and push the new files to update the website.
 
-For the quantitative system, run `python nse.py` and `python quant_data.py` on a PC in India, upload the two files from
+For the quantitative system, run `python nse.py` and `python quant_data.py in` on a PC in India, upload the two files from
 `data` to the release `quant-data`, and run [its own notebook](https://colab.research.google.com/github/MADNi-7/trade-predictor/blob/main/quant_on_colab.ipynb).
 
 ## Run the checks

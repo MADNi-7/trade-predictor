@@ -47,11 +47,6 @@ COUNTRIES = {
     "id": ("Indonesia", "IDR", "JKT"), "br": ("Brazil", "BRL", "SAO"), "mx": ("Mexico", "MXN", "MEX"),
     "ar": ("Argentina", "ARS", "BUE"), "cl": ("Chile", "CLP", "SGO"), "za": ("South Africa", "ZAR", "JNB"),
 }
-# The big US exchanges: New York, the three Nasdaq groups and NYSE American; not the street market
-US_EXCHANGES = {"NYQ", "NMS", "NGM", "NCM", "ASE"}
-# Bond funds, and companies that hold only cash until they buy another one. Their prices hardly move, so they are no real choice.
-NO_COMPANY = re.compile(r"\b(funds?|muni\w*|municipal|acquisition (corp\w*|co\w*|inc|limited|holdings)|income trust|term trust|bdc|lending corp\w*|physical \w+|"
-                        r"credit opportunities|strategic income|high income|dividend & income|preferred (&|and) income|opportunities trust)\b", re.IGNORECASE)
 # Markets where many foreign companies have a copy of their share that hardly trades.
 MANY_COPIES = {"ar", "at", "br", "ch", "cl", "cz", "de", "hu", "it", "mx", "pl", "ro", "th", "us"}
 # Some markets quote prices in small coins, such as pence. The total value is always in the main money.
@@ -125,13 +120,8 @@ def tidy(quote, country):
             "price": price / coins, "coins": coins, "value": value,
             "day": day if -0.75 < day < 1.5 else None,          # beyond that, Yahoo has mixed up old and new shares
             "traded": volume * price / coins,                   # in a usual day
-            "reports_in": quote.get("financialCurrency"), "exchange": quote.get("exchange"), "clock": clock,
+            "reports_in": quote.get("financialCurrency"), "clock": clock,
             "last_day": [quote.get(f"regularMarket{part}") for part in ("Open", "DayHigh", "DayLow", "Price", "Volume")]}
-
-
-def is_ordinary(exchange, name):
-    """True for an ordinary share on a big US exchange."""
-    return exchange in US_EXCHANGES and not NO_COMPANY.search(name)
 
 
 def plain(name):
@@ -275,12 +265,10 @@ def main():
 
     listed = [[row["symbol"], row["name"], row["country"], float(f"{row['price']:.6g}"), row["currency"], row["day"] and round(row["day"], 4),
                round(row["value"], 1 if row["value"] < 100 else None), row["coins"]] for row in companies]
-    busy = sorted(companies, key=lambda row: -row["traded"])                      # for quant_live.py
-    busy_in = [row["symbol"] for row in busy if row["symbol"].endswith(".NS")]
-    busy_us = [row["symbol"] for row in busy if row["country"] == "us" and is_ordinary(row["exchange"], row["name"])]
+    busy = sorted((row for row in companies if row["symbol"].endswith(".NS")), key=lambda row: -row["traded"])      # for quant_live.py
     (fresh / "world.json").write_text(json.dumps({
         "updated": datetime.now(IST).isoformat(timespec="minutes"), "countries": {code: name for code, (name, *_) in COUNTRIES.items()},
-        "rupees": {name: float(f"{rate:.6g}") for name, rate in rupees.items()}, "charts": charts, "companies": listed, "busy_in": busy_in[:1300], "busy_us": busy_us[:1300],
+        "rupees": {name: float(f"{rate:.6g}") for name, rate in rupees.items()}, "charts": charts, "companies": listed, "busy_in": [row["symbol"] for row in busy[:1300]],
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     shutil.rmtree(FOLDER, ignore_errors=True)
     fresh.rename(FOLDER)

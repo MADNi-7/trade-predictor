@@ -1,0 +1,119 @@
+{
+ "report": {
+  "model": "Indian weights",
+  "practice": {
+   "link": 0.0089,
+   "sure": 0.3,
+   "top_beat": 0.499,
+   "bottom_beat": 0.488
+  },
+  "link": {
+   "link": 0.04593,
+   "weeks_right": 0.62925,
+   "sure": 1.72876,
+   "top_beat": 0.52524,
+   "bottom_beat": 0.45755,
+   "steps": [
+    -0.00713,
+    -0.00278,
+    0.00027,
+    0.00261,
+    0.00104,
+    0.00217,
+    0.00192,
+    0.00232,
+    -0.00051,
+    7e-05
+   ],
+   "rows": 294000
+  },
+  "from": "2021-01-08",
+  "to": "2026-12-08",
+  "rules": {
+   "shares": 40,
+   "keep": 160,
+   "every": 1,
+   "market_rule": true,
+   "from": 1000
+  },
+  "results": {
+   "portfolio": {
+    "per_year": 0.05275,
+    "worst_fall": -0.17838,
+    "swing": 0.09851,
+    "steadiness": 0.57128,
+    "total": 0.35519
+   },
+   "sp500": {
+    "per_year": 0.10477,
+    "worst_fall": -0.25245,
+    "swing": 0.15959,
+    "steadiness": 0.70502,
+    "total": 0.80236
+   },
+   "everyone": {
+    "per_year": 0.06576,
+    "worst_fall": -0.29191,
+    "swing": 0.19059,
+    "steadiness": 0.42992,
+    "total": 0.45724
+   }
+  },
+  "years": {
+   "portfolio": {
+    "2021": 0.1903,
+    "2022": -0.0635,
+    "2023": -0.0693,
+    "2024": 0.2297,
+    "2025": 0.0655,
+    "2026": -0.003
+   },
+   "sp500": {
+    "2021": 0.229,
+    "2022": -0.1803,
+    "2023": 0.2211,
+    "2024": 0.2579,
+    "2025": 0.1695,
+    "2026": -0.004
+   },
+   "everyone": {
+    "2021": 0.1388,
+    "2022": -0.1819,
+    "2023": 0.1679,
+    "2024": 0.1586,
+    "2025": 0.1833,
+    "2026": -0.0232
+   }
+  },
+  "checks": {
+   "double_cost": 0.0431,
+   "total_loss_when_gone": 0.05275,
+   "no_cost": 0.06248
+  },
+  "traded": 3.71538,
+  "held": 31.54362,
+  "beat_random": 0.935,
+  "random_middle": 0.02375,
+  "weeks_beat": 0.45638,
+  "sure": -0.88,
+  "india": {
+   "all": {
+    "per_year": 0.13599,
+    "worst_fall": -0.13573,
+    "swing": 0.1151,
+    "steadiness": 1.16663,
+    "total": 1.10382,
+    "everyone": 0.20602
+   },
+   "only_living": {
+    "per_year": 0.1334,
+    "worst_fall": -0.14943,
+    "swing": 0.11549,
+    "steadiness": 1.14337,
+    "total": 1.076,
+    "everyone": 0.20878
+   }
+  },
+  "companies": 2169
+ }
+}

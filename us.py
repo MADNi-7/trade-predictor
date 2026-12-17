@@ -1,11 +1,12 @@
 """Prices since 2005 of every ordinary US share on the site that is listed on a big US exchange, from Yahoo.
 
-Unlike nse.py this has a hole: companies that failed or were bought are missing, because Yahoo forgets them. A test on this
-data looks better than it should. train_quant.py measures how much, by leaving out such companies in India too.
+Unlike nse.py this has a hole: companies that failed or were bought are missing, because Yahoo forgets them. train_quant.py
+measures how much that can change a test, by leaving out such companies in India too.
 
     python us.py          (much faster on Google Colab than at home; saves data/us.parquet)
 """
 import json
+import re
 from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
@@ -17,12 +18,17 @@ from data import OHLC, ROOT
 FILE = ROOT / "data" / "us.parquet"
 LIST = "https://madni-7.github.io/trade-predictor/api/world/world.json"
 SINCE = 1104537600                                       # 1 January 2005
+EXCHANGES = {"NYQ", "NMS", "NGM", "NCM", "ASE"}          # New York, the three Nasdaq groups and NYSE American; not the street market
+# Bond funds, and companies that hold only cash until they buy another one. Their prices hardly move, so they are no real choice.
+NO_COMPANY = re.compile(r"\b(funds?|muni\w*|municipal|acquisition (corp\w*|co\w*|inc|limited|holdings)|income trust|term trust|bdc|lending corp\w*|physical \w+|"
+                        r"credit opportunities|strategic income|high income|dividend & income|preferred (&|and) income|opportunities trust)\b", re.IGNORECASE)
 
 
 def ordinary(symbols):
     """Those of these US symbols that are ordinary shares on a big exchange."""
     quotes = {quote["symbol"]: quote for quote in world.Yahoo().listings("us")}
-    return [symbol for symbol in symbols if symbol in quotes and world.is_ordinary(quotes[symbol].get("exchange"), quotes[symbol].get("longName") or quotes[symbol].get("shortName") or "")]
+    return [symbol for symbol in symbols if symbol in quotes and quotes[symbol].get("exchange") in EXCHANGES
+            and not NO_COMPANY.search(quotes[symbol].get("longName") or quotes[symbol].get("shortName") or "")]
 
 
 def read_share(symbol):

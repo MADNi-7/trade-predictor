@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-FILES = ["shares.csv", "data.py", "features.py", "model.py", "gold.py", "train.py", "train_gold.py", "compare_models.py"]
+FILES = ["shares.csv", "data.py", "features.py", "ranges.py", "model.py", "gold.py", "train.py", "train_gold.py", "compare_models.py"]
 
 STEPS = [
     ("text", "# Bhaav: training\n\nTrains on Google's computers, not on your PC. Run the cells from top to bottom."),

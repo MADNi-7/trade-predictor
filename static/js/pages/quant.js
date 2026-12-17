@@ -1,6 +1,6 @@
 // The quantitative system: a score for every busy Indian share, a portfolio of pretend money, and how the system did in tests.
 import { lines } from "../charts.js";
-import { change, count, day, direction, longDay, money, percent, rupees, shortName, shortRupees, time } from "../format.js";
+import { change, count, day, direction, longDay, money, ofHundred, percent, rupees, shortName, shortRupees, time } from "../format.js";
 import { choice, live, make, section, table } from "../dom.js";
 import { follow } from "../live.js";
 import { readQuant, readWorld, save, saved } from "../store.js";
@@ -35,7 +35,7 @@ export async function scoreFact(symbol) {
   const quant = await readQuant().catch(() => null), row = quant?.newest.shares.find(one => one[0] === symbol);
   if (!row) return null;
   const { good, bad } = reasons(row, quant.weights);
-  return ["Quant score", make("span", make("a", { href: "#/quant" }, `${row[1]} of 100`), make("small", ` ${(row[1] >= 50 ? good : bad).join(", ")}`))];
+  return ["Quant score, best is 100", make("span", make("a", { href: "#/quant" }, String(row[1])), make("small", ` ${(row[1] >= 50 ? good : bad).join(", ")}`))];
 }
 
 /** A score from 1 to 100 as a bar. */
@@ -150,8 +150,8 @@ export default async function quantPage(_, signal) {
   const { companies } = await readWorld(), bySymbol = new Map(companies.map(company => [company.symbol, company])), find = symbol => bySymbol.get(symbol), { newest } = quant;
   return ["Quant",
     make("div.lead", make("p.dateline", `Scores after the close on ${longDay(newest.day)}, saved at ${time(newest.saved)}`), make("h1", `${count(newest.shares.length)} shares, ranked by numbers alone`),
-      make("p", "A score of 100 is the strongest share and 1 the weakest, from eleven signals in past prices. It is not a promise: in tests, a share from the strongest tenth did better than the middle share ",
-        `${percent(quant.report.link.top_beat)} of the time, and one from the weakest tenth ${percent(quant.report.link.bottom_beat)}.`)),
+      make("p", "Think of a class: 100 is the first in class and 1 is the last, judged by eleven signs in past prices. ", make("b", "A score of 100 does not mean 100% sure. "),
+        `In our test, the top tenth of shares did better than the middle share ${ofHundred(quant.report.link.top_beat)} times, and the bottom tenth ${ofHundred(quant.report.link.bottom_beat)} times.`)),
     scores(quant, find, signal), portfolio(quant, find), exam(quant), quant.us && abroad(quant), method(quant),
     make("p.note", "For learning, not for advice. No one can know exactly what a share will do, and this system does not claim to.")].flat().filter(Boolean);
 }

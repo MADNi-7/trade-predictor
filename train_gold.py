@@ -13,7 +13,8 @@ from sklearn.metrics import log_loss
 
 from features import HOLDS
 from gold import forecast, make_gold_features, make_gold_outcomes, read_daily
-from train import CAREFUL, EXAM_YEARS, FREE, MODEL_DIR, PRACTICE_YEARS, RANGE, fit_chance, likely_range
+from ranges import check_ranges, fit_ranges
+from train import CAREFUL, EXAM_YEARS, FREE, MODEL_DIR, PRACTICE_YEARS, fit_chance, likely_range
 
 GOLD_TRUST = CAREFUL          # chosen on the practice years
 
@@ -24,9 +25,7 @@ def build(hold, table):
 
 
 def fit_gold(rows, columns, trust):
-    in_swings = rows["change"] / rows["swing_60d"]
-    return {**fit_chance(rows, columns, "went_up", trust),
-            "range": {name: float(in_swings.quantile(q)) for name, q in RANGE.items()}}
+    return {**fit_chance(rows, columns, "went_up", trust), "range": fit_ranges(rows["change"], rows["swing_60d"])}
 
 
 def exam(rows, columns, years, trust):
@@ -36,7 +35,7 @@ def exam(rows, columns, years, trust):
         start, end = pd.Timestamp(year, 1, 1), pd.Timestamp(year + 1, 1, 1)
         past = rows[rows["end_date"] < start]
         test = rows[(rows.index >= start) & (rows.index < end) & rows["end_date"].notna()]
-        out = forecast(fit_gold(past, columns, trust), test).join(test[["change", "went_up"]])
+        out = forecast(fit_gold(past, columns, trust), test).join(test[["change", "went_up", "swing_60d"]])
         parts.append(out.assign(usual=past["went_up"].mean()))
     return pd.concat(parts)
 
@@ -47,7 +46,7 @@ def report(result):
             "went_up": result["went_up"].mean(), "right": right.mean(),
             "right_range": likely_range(right.groupby(result.index.to_period("M"))),
             "usual_answer_right": ((result["usual"] > 0.5) == result["went_up"]).mean(),
-            "inside_range": result["change"].between(result["bad"], result["good"]).mean(),
+            "ranges": check_ranges(result, result["change"], result["swing_60d"], result.index.to_series()),
             "log_loss": log_loss(result["went_up"], result["chance"]),
             "usual_log_loss": log_loss(result["went_up"], result["usual"])}
 
@@ -63,7 +62,7 @@ if __name__ == "__main__":
         for name, trust in tries.items():
             r = report(exam(rows, columns, PRACTICE_YEARS if stage == "practice" else EXAM_YEARS, trust))
             print(f"{label:8s} {name:8s} right {r['right']:.1%} (likely {r['right_range'][0]:.0%} to {r['right_range'][1]:.0%}), "
-                  f"usual answer {r['usual_answer_right']:.1%}, went up {r['went_up']:.1%}, inside 80% range {r['inside_range']:.1%}, "
+                  f"usual answer {r['usual_answer_right']:.1%}, went up {r['went_up']:.1%}, inside the ranges " + ", ".join(f"{sure}: {test['inside']:.1%}" for sure, test in r["ranges"].items()) + ", "
                   f"error {r['log_loss']:.4f} (usual {r['usual_log_loss']:.4f})")
         saved["holds"][hold] = fit_gold(rows[rows["end_date"].notna()], columns, GOLD_TRUST)
         saved["report"][hold] = r

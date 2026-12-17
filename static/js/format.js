@@ -19,6 +19,8 @@ export const percent = (value, digits = 0) => {
   const text = (value * 100).toFixed(digits);
   return minus(`${Number(text) ? text : text.replace("-", "")}%`);          // never "−0.0%"
 };
+/** A chance in words that need no maths: 0.48 is "48 of 100". */
+export const ofHundred = value => `${Math.round(value * 100)} of 100`;
 export const signed = (text, value) => (value > 0 ? "+" : "") + text;
 export const signedRupees = value => signed(rupees(value), Math.round(value));
 /** A rise or fall such as +1.2%. Empty if it is not known. */

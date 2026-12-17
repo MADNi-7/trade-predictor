@@ -1,0 +1,71 @@
+{
+ "market": {
+  "from": "1997-07-01",
+  "to": "2026-12-16",
+  "keep": {
+   "1 month": {
+    "bought": 7236,
+    "profit": 0.5719,
+    "lost_half": 0.0,
+    "middle": 0.0091,
+    "worst": -0.3754
+   },
+   "1 year": {
+    "bought": 7012,
+    "profit": 0.7116,
+    "lost_half": 0.009,
+    "middle": 0.1084,
+    "worst": -0.5661
+   },
+   "3 years": {
+    "bought": 6520,
+    "profit": 0.9009,
+    "lost_half": 0.0,
+    "middle": 0.3643,
+    "worst": -0.4625
+   },
+   "5 years": {
+    "bought": 6025,
+    "profit": 0.9522,
+    "lost_half": 0.0,
+    "middle": 0.7499,
+    "worst": -0.3414
+   }
+  }
+ },
+ "single": {
+  "from": "2005-06-30",
+  "to": "2026-12-16",
+  "busiest": 100,
+  "keep": {
+   "1 month": {
+    "bought": 25300,
+    "profit": 0.5111,
+    "lost_half": 0.0021,
+    "middle": 0.0025,
+    "worst": -0.8412
+   },
+   "1 year": {
+    "bought": 24200,
+    "profit": 0.5579,
+    "lost_half": 0.0629,
+    "middle": 0.0534,
+    "worst": -0.9811
+   },
+   "3 years": {
+    "bought": 21800,
+    "profit": 0.6137,
+    "lost_half": 0.132,
+    "middle": 0.1887,
+    "worst": -0.9958
+   },
+   "5 years": {
+    "bought": 19500,
+    "profit": 0.6222,
+    "lost_half": 0.1802,
+    "middle": 0.3192,
+    "worst": -0.9973
+   }
+  }
+ }
+}

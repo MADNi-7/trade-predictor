@@ -22,11 +22,11 @@ import data
 from features import (DAY_QUESTIONS, HOLDS, PICKS, TARGETS, TRADE_COST, make_day_outcomes, make_features,
                       make_market_features, make_outcomes)
 from model import chance, limit_extremes, predict_trade, reach_target
+from ranges import check_ranges, fit_ranges
 
 PRACTICE_YEARS = range(2015, 2021)
 EXAM_YEARS = range(2021, 2027)
 MODEL_DIR = data.ROOT / "models"
-RANGE = {"bad": 0.1, "middle": 0.5, "good": 0.9}
 HEIGHTS = np.r_[np.arange(0.05, 1, 0.05), np.arange(1, 6, 0.25), np.arange(6, 16)]      # in daily swings
 
 # How freely logistic regression may trust what it finds. Chosen on the practice years:
@@ -75,7 +75,7 @@ def fit_trade(rows, columns, hold):
     # A height so low that nobody missed it has no average, so it borrows the next one up.
     missed = pd.Series([before_costs[best < height].mean() for height in HEIGHTS]).bfill()
     return {**fit_chance(rows, columns, f"profit_{hold}", CAREFUL),
-            "range": {name: float((result / swing).quantile(q)) for name, q in RANGE.items()},
+            "range": fit_ranges(result, swing),
             # For each height: how often the price got there, and the average end when it did not.
             "targets": {"height": HEIGHTS.tolist(),
                         "reached": [float((best >= height).mean()) for height in HEIGHTS],
@@ -157,8 +157,6 @@ def trade_report(exam, hold, fund):
     profit = exam["result"] > 0
     month = exam["date"].dt.to_period("M")
     right = ((exam["chance"] > 0.5) == profit).astype(float)
-    inside = exam["result"].between(exam["bad"], exam["good"])
-    jumpiness = pd.qcut(exam["swing_60d"], 3, labels=["calm", "normal", "jumpy"])
 
     buckets = pd.cut(exam["chance"], [0, 0.40, 0.45, 0.50, 0.55, 0.60, 1], right=False)
     by_chance = exam.assign(profit=profit).groupby(buckets, observed=True).agg(
@@ -179,8 +177,7 @@ def trade_report(exam, hold, fund):
         "usual_answer_right": (exam["usual_answer"] == profit).mean(),
         "auc": roc_auc_score(profit, exam["chance"]),
         "by_chance": [{"low": b.left, "high": b.right, **row} for b, row in by_chance.to_dict("index").items()],
-        "inside_range": inside.mean(), "below_range": (exam["result"] < exam["bad"]).mean(),
-        "inside_range_by_jumpiness": inside.groupby(jumpiness, observed=True).mean().to_dict(),
+        "ranges": check_ranges(exam, exam["result"], exam["swing_60d"], exam["date"], exam["symbol"]),
         "targets": target_test(exam),
         "picks_vs_all": extra.mean(), "picks_vs_all_range": likely_range(extra.groupby(extra.index.to_period("M"))),
         "money": {"dates": [str(d.date()) for d in weekly.index],
@@ -208,7 +205,7 @@ if __name__ == "__main__":
     for hold, label in HOLDS.items():
         r = report["holds"][hold] = trade_report(trade_exam(table, columns, hold, years), hold, prices[data.FUND]["close"])
         print(f"\n{label}: right {r['right']:.1%} (likely {r['right_range'][0]:.1%} to {r['right_range'][1]:.1%}), "
-              f"usual answer {r['usual_answer_right']:.1%}, inside 80% range {r['inside_range']:.1%}")
+              f"usual answer {r['usual_answer_right']:.1%}, inside the ranges " + ", ".join(f"{sure}: {test['inside']:.1%}" for sure, test in r["ranges"].items()))
         for t in r["targets"]["by_target"]:
             print(f"  target +{t['target']:.0%}: said {t['said']:.1%}, happened {t['happened']:.1%}, "
                   f"if missed {t['missed']:+.1%}, average {t['average']:+.2%}")

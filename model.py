@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 
 from features import TRADE_COST
+from ranges import say_ranges
 
 
 def limit_extremes(values):
@@ -18,15 +19,8 @@ def chance(numbers, rows):
 
 
 def predict_trade(numbers, rows):
-    """Chance of a profit, and the likely range of results, for each row of features.
-
-    The range is measured in the share's own daily swing, so a calm share gets a
-    narrow range and a jumpy one gets a wide range.
-    """
-    out = pd.DataFrame({"chance": chance(numbers, rows)})
-    for name, swings in numbers["range"].items():
-        out[name] = swings * rows["swing_60d"]
-    return out
+    """Chance of a profit, and the ranges of likely results, for each row of features."""
+    return say_ranges(numbers["range"], rows["swing_60d"]).assign(chance=chance(numbers, rows))
 
 
 def reach_target(numbers, swing, target):

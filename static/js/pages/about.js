@@ -17,6 +17,7 @@ export default function about() {
         "The quant scores rank the 1,000 busiest shares on NSE against each other after every market day. The system was tested on every share that traded there since 2005, also those that failed later. It looks for what usually does better, and cannot know what one share will do."])),
       section("How the chances are made", ...paragraphs([
         "The model looks at 30 facts about a share after each market day: how it moved, how much it swings, how busy trading was, and what the whole market did. It compares them with about 3 lakh past days and gives a chance.",
+        "The price range is simply counted. Bhaav looks at how far past trades ended from where they began, measured in the share’s own usual daily move. The range for 95 of 100 is the one that held 95 of 100 past trades. Being more sure always means a wider range.",
         `A trade means buying at the next opening price and selling after 1 week, 2 weeks or 1 month. Costs of ${percent(cost, 2)} are taken off for taxes, charges and not getting the exact price. Income tax is not included.`,
         "Boosted trees and deep learning were tried too. They did no better, so Bhaav uses the simple model, which is easier to check."])),
       section("How the gold price is worked out", ...paragraphs([

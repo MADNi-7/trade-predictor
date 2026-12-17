@@ -7,7 +7,7 @@ import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const SITE = "https://madni-7.github.io/trade-predictor/";
-const FILES = ["", "style.css", "js/main.js", "js/live.js", "js/pages/share.js", "js/pages/world.js", "js/pages/company.js", "js/pages/quant.js", "js/pages/gold.js", "sw.js", "manifest.webmanifest"];
+const FILES = ["", "style.css", "js/main.js", "js/live.js", "js/sure.js", "js/pages/share.js", "js/pages/world.js", "js/pages/company.js", "js/pages/quant.js", "js/pages/gold.js", "sw.js", "manifest.webmanifest"];
 const LISTEN_FOR = 60_000;          // how long to wait for live prices
 const ENOUGH_SHARES = 10;           // at least this many shares should move in that time
 const GOLD_FUND = "GOLDBEES.NS";    // a fund that holds gold in India, so its price includes the real import duty
@@ -26,6 +26,9 @@ export function findProblems({ missing, market, gold, setup, world, quant, open,
   if (odd.length) problems.push(`These shares have impossible numbers: ${odd.map(share => share.symbol).join(", ")}`);
   if (market.list.shares.length !== 5) problems.push(`The daily list has ${market.list.shares.length} shares instead of 5.`);
   if (!(gold.price > 30_000 && gold.price < 600_000)) problems.push(`The gold price looks wrong: ${gold.price}`);
+
+  const upsideDown = Object.values(gold.holds).some(({ ranges }) => Object.values(ranges).some(([bad, good]) => !(bad < good)));
+  if (upsideDown) problems.push("The price range for gold is upside down. The saved model does not fit the code.");
 
   if (!world) problems.push("The list of companies worldwide is not online.");
   else {

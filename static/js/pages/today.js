@@ -1,5 +1,5 @@
 // The front page: what happened today, in one look.
-import { change, direction, level, longDay, percent, price, rupees, shortName, time, todayInIndia, weekday, weekdaysAfter } from "../format.js";
+import { change, direction, level, longDay, ofHundred, percent, price, rupees, shortName, time, todayInIndia, weekday, weekdaysAfter } from "../format.js";
 import { live, make, section, table } from "../dom.js";
 import { quote, store } from "../store.js";
 import { whyGoldMoved } from "./gold.js";
@@ -39,11 +39,12 @@ export function jumpList() {
     return make(`span.half.${side}`, fill, make("b", percent(value)));
   };
   return section(`Could jump ${when}`,
+    make("div.both.heads", { "aria-hidden": "true" }, make("small", `Could fall ${jump}`), make("small", `Could rise ${jump}`)),
     make("ul.jumps", list.shares.map(share => make("li",
-      make("div", shareLink(share.symbol), share.best_today === null ? null : make("small", `best so far ${change(share.best_today)}`)),
+      make("div", shareLink(share.symbol), share.best_today === null ? null : make("small", `highest today ${change(share.best_today)}`)),
       make("div.both", { role: "img", "aria-label": `${percent(share.dropped)} chance of falling ${jump}, ${percent(share.jumped)} chance of rising ${jump}` },
         bar("down", share.dropped), bar("up", share.jumped))))),
-    make("p.note", `Chance of falling ${jump} (left) or rising ${jump} (right) during the day. In tests, shares on this list rose that much ${percent(test.list.jumped)} of the time, against ${percent(test.all.jumped)} for any share. `,
+    make("p.note", `These shares move more than others, but down as easily as up. In our test, shares on this list rose ${jump} or more on ${ofHundred(test.list.jumped)} days, and any share on ${ofHundred(test.all.jumped)}. `,
       make("a", { href: "#/record" }, "See how it has done")));
 }
 

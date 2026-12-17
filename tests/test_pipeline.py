@@ -3,6 +3,7 @@
 Run from the project folder:  python -m unittest discover tests
 """
 import importlib.util
+import json
 import sys
 import unittest
 from datetime import datetime
@@ -15,6 +16,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import data
 import features
 import gold
+import longer
+import ranges
 from model import chance, nearly_sure_target, reach_target
 
 
@@ -64,6 +67,56 @@ class Targets(unittest.TestCase):
         self.assertEqual(chances, sorted(chances, reverse=True))
         sure = nearly_sure_target(numbers, 0.015)
         self.assertAlmostEqual(reach_target(numbers, 0.015, sure)[0], 0.95)
+
+
+class Ranges(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(7)
+        self.swing = pd.Series(rng.uniform(0.005, 0.04, 40_000))
+        self.results = pd.Series(rng.normal(0.002, 1, 40_000)) * 3 * ranges.yardstick(self.swing)
+
+    def test_more_sure_is_always_wider(self):
+        said = ranges.say_ranges(ranges.fit_ranges(self.results, self.swing), self.swing)
+        ends = said[["bad_95", "bad_90", "bad_80", "middle", "good_80", "good_90", "good_95"]]
+        self.assertTrue((ends.diff(axis=1).iloc[:, 1:] > 0).all().all())
+
+    def test_they_hold_as_often_as_promised_on_days_they_have_not_seen(self):
+        past, new = slice(0, 20_000), slice(20_000, None)
+        said = ranges.say_ranges(ranges.fit_ranges(self.results[past], self.swing[past]), self.swing[new])
+        dates = pd.Series(pd.date_range("2021-01-01", periods=20_000, freq="h"), index=self.results[new].index)
+        for sure, test in ranges.check_ranges(said, self.results[new], self.swing[new], dates).items():
+            for kind in ("inside", "calm", "normal", "jumpy"):
+                self.assertAlmostEqual(test[kind], sure / 100, delta=0.02)
+
+    def test_results_are_counted_as_inside_or_outside(self):
+        said = pd.DataFrame({f"{end}_{sure}": value for sure in ranges.SURE for end, value in (("bad", -0.1), ("good", 0.1))}, index=range(5))
+        results, swing = pd.Series([-0.2, 0.05, 0.0, 0.3, 0.01]), pd.Series([0.01, 0.02, 0.03, 0.04, 0.05])
+        dates = pd.Series(pd.to_datetime(["2026-01-05", "2026-01-06", "2026-02-02", "2026-02-03", "2026-02-04"]))
+        test = ranges.check_ranges(said, results, swing, dates, shares=pd.Series(["A", "B", "B", "B", "B"]))[95]
+        self.assertEqual(test["by_share"], {"A": 0, "B": 0.75})
+        self.assertEqual((test["inside"], test["below"], test["worst_month"], test["inside_worst_month"]), (0.6, 0.2, "2026-01", 0.5))
+
+    def test_the_saved_models_have_every_range(self):
+        for name in ("model", "gold"):
+            for hold in json.loads((data.ROOT / "models" / f"{name}.json").read_text(encoding="utf-8"))["holds"].values():
+                ends = [hold["range"][end] for end in ("bad_95", "bad_90", "bad_80", "middle", "good_80", "good_90", "good_95")]
+                self.assertEqual(ends, sorted(ends))
+
+
+class KeepingForYears(unittest.TestCase):
+    def test_sells_on_the_same_date_later_or_the_first_market_day_after_it(self):
+        days = pd.bdate_range("2020-01-01", "2021-03-31")
+        close = pd.Series(np.arange(100.0, 100 + len(days)), index=days)
+        result = longer.results(close, close.index, pd.DateOffset(years=1))
+        bought = pd.Timestamp("2020-01-02")                              # 2 January 2021 was a Saturday, so it is sold on Monday
+        self.assertAlmostEqual(result[bought], close["2021-01-04"] / close[bought] - 1 - features.TRADE_COST)
+
+    def test_purchases_that_have_not_ended_yet_are_left_out(self):
+        days = pd.bdate_range("2020-01-01", "2021-03-31")
+        result = longer.results(pd.Series(100.0, index=days), days, pd.DateOffset(years=1))
+        self.assertEqual(result.index[-1], pd.Timestamp("2020-03-31"))
+        self.assertTrue((result == -features.TRADE_COST).all())          # an unchanged price is a small loss, not a profit
+        self.assertEqual(longer.summary(result)["profit"], 0)
 
 
 class DailyList(unittest.TestCase):
@@ -122,6 +175,14 @@ class Training(unittest.TestCase):
         self.assertLess(year["date"].max(), pd.Timestamp(2024, 1, 1))
         self.assertGreater(min(len(past), len(year)), 200)
 
+    def test_the_whole_test_runs_and_judges_every_range(self):
+        import train
+        table = pd.concat([self.table.assign(symbol=name) for name in "ABCDEF"], ignore_index=True)
+        exam = train.trade_exam(table, self.columns, 10, range(2022, 2024))
+        report = train.trade_report(exam, 10, pd.Series(100.0, index=pd.bdate_range("2021-01-01", "2025-01-01")))
+        self.assertEqual(list(report["ranges"]), list(ranges.SURE))
+        self.assertLess(report["ranges"][80]["inside"], report["ranges"][95]["inside"])
+
     def test_saved_numbers_give_the_same_chances_as_scikit_learn(self):
         from sklearn.linear_model import LogisticRegression
         from sklearn.pipeline import make_pipeline
@@ -133,6 +194,15 @@ class Training(unittest.TestCase):
         original = make_pipeline(StandardScaler(), FunctionTransformer(limit_extremes), LogisticRegression(C=1e-4, max_iter=500))
         expected = original.fit(x, rows["profit_10"]).predict_proba(x)[:, 1]
         np.testing.assert_allclose(chance(fit_chance(rows, self.columns, "profit_10", 1e-4), rows), expected)
+
+
+    def test_the_gold_test_runs_and_judges_every_range(self):
+        import train_gold
+        rng = np.random.default_rng(5)
+        table = pd.DataFrame({"world": 2000 * np.exp(np.cumsum(rng.normal(0, 0.01, 1200))), "rupee": 85.0}, index=pd.bdate_range("2020-01-01", periods=1200, name="date"))
+        rows, columns = train_gold.build(10, table)
+        report = train_gold.report(train_gold.exam(rows, columns, range(2022, 2024), train_gold.GOLD_TRUST))
+        self.assertLess(report["ranges"][80]["inside"], report["ranges"][95]["inside"])
 
 
 class TodaysPrices(unittest.TestCase):

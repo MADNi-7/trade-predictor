@@ -1,9 +1,10 @@
 // Gold in India: the price, why it moved, and where it may go.
 import { lines, reachBar } from "../charts.js";
-import { change, day, direction, level, longDay, percent, rupees, shortRupees, signedRupees, time } from "../format.js";
+import { change, day, direction, level, longDay, ofHundred, percent, rupees, shortRupees, signedRupees, time } from "../format.js";
 import { choice, make, section, table } from "../dom.js";
 import { calmly } from "../live.js";
 import { read, save, saved, store } from "../store.js";
+import { howSure, sureChoice } from "../sure.js";
 
 const PURITY = { "24 carat": 1, "22 carat": 0.916, "18 carat": 0.75 };
 const WEIGHTS = { "1 gram": 0.1, "10 grams": 1, "1 tola": 1.16638 };                   // compared with 10 grams
@@ -37,15 +38,21 @@ function causeBars(move) {
 }
 
 function forecast(file) {
-  const { holds, gold_report: test } = store.setup, month = test[20];
-  return section("Where may it go?",
-    make("div.forecast", Object.entries(holds).map(([hold, label]) => {
-      const { chance, bad, middle, good } = file.holds[hold];
-      return make("div", make("h3", `In ${label}`), make("p.huge", percent(chance)), make("p", "chance it is higher than today"),
-        reachBar(bad, middle, good, value => rupees(file.price * (1 + value))));
-    })),
-    make("p", "Each bar shows where 8 in 10 results should end, for 10 grams of 24 carat. Red meets green at today’s price, and the tall line marks the middle result."),
-    make("p.note", `How good is it? From ${day(month.from, { year: "numeric" })} to ${day(month.to, { year: "numeric" })}, years it had never seen, the 1-month forecast was right ${percent(month.right)} of the time. But gold went up ${percent(month.went_up)} of the time anyway, so this is no better than always saying “up”. The range is the dependable part: ${percent(month.inside_range)} of results landed inside it. No one can tell you the day gold will turn.`));
+  const { holds, gold_report: test } = store.setup, cards = make("div.forecast"), promise = make("p");
+  const draw = () => {
+    const sure = howSure(), tested = Object.keys(holds).map(hold => Math.round(test[hold].ranges[sure].inside * 100)), least = Math.min(...tested), most = Math.max(...tested);
+    cards.replaceChildren(...Object.entries(holds).map(([hold, label]) => {
+      const { chance, ranges } = file.holds[hold], [bad, good] = ranges[sure];
+      return make("div", make("h3", `In ${label}, between`), make("p.answer", `${rupees(file.price * (1 + bad))} and ${rupees(file.price * (1 + good))}`),
+        reachBar(bad, good, { now: "today", bad: `${rupees(-file.price * bad)} less`, good: `${rupees(file.price * good)} more` }),
+        make("p", "Higher than today: ", make("b", ofHundred(chance))));
+    }));
+    promise.replaceChildren(make("b", `The prices should be right ${sure} times out of 100. `),
+      `In our test on 2021 to 2026 they were right ${least === most ? least : `${least} to ${most}`} times. They are for 10 grams of 24 carat.`);
+  };
+  draw();
+  return section("Where may it go?", sureChoice(draw), cards, promise,
+    make("p.note", `Will it go up or down? That is much harder. In the test gold was higher a month later ${ofHundred(test[20].went_up)} times anyway, and the forecast did no better than always saying “up”. No one can tell you the day gold will turn.`));
 }
 
 function worth(file) {

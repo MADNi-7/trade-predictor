@@ -18,6 +18,7 @@ import quant_live
 from features import (DAY_QUESTIONS, HOLDS, JUMP, PICKS, TARGETS, TRADE_COST, make_day_outcomes, make_features,
                       make_market_features)
 from model import chance, nearly_sure_target, predict_trade, reach_target
+from ranges import SURE
 
 app = Flask(__name__, static_folder="static", static_url_path="")
 app.json.sort_keys = False              # keep answers in the order they are written
@@ -31,7 +32,7 @@ def read_json(name):
     return json.loads((data.ROOT / "models" / name).read_text(encoding="utf-8"))
 
 
-MODEL, REPORT, COMPARISON, GOLD = (read_json(f"{name}.json") for name in ("model", "report", "comparison_exam", "gold"))
+MODEL, REPORT, COMPARISON, GOLD, LONGER = (read_json(f"{name}.json") for name in ("model", "report", "comparison_exam", "gold", "longer"))
 
 
 # ---------- Reading prices ----------
@@ -71,8 +72,8 @@ def change_over(close, days):
 
 def setup_answer():
     """Things that change only when the model is trained again."""
-    return {"trained_up_to": MODEL["trained_up_to"], "holds": HOLDS, "cost": TRADE_COST, "jump": JUMP,
-            "report": REPORT, "comparison": COMPARISON, "gold_report": GOLD["report"]}
+    return {"trained_up_to": MODEL["trained_up_to"], "holds": HOLDS, "cost": TRADE_COST, "jump": JUMP, "sure": SURE,
+            "longer": LONGER, "report": REPORT, "comparison": COMPARISON, "gold_report": GOLD["report"]}
 
 
 def index_answer(symbol, when):
@@ -144,14 +145,19 @@ def market_answer(symbols, when):
             "shares": [quote_answer(symbol, when) for symbol in symbols], "list": list_answer(symbols, when)}
 
 
+def forecast_answer(said):
+    """The chance, and for each level of sureness the two ends of the range."""
+    return {"chance": said["chance"], "middle": said["middle"], "ranges": {sure: [said[f"bad_{sure}"], said[f"good_{sure}"]] for sure in SURE}}
+
+
 def trade_answer(hold, latest):
     """What the model says about one holding time."""
     numbers, swing = MODEL["holds"][str(hold)], latest["swing_60d"].iloc[0]
     targets = [dict(zip(("target", "chance", "missed"), (target, *reach_target(numbers, swing, target))))
                for target in TARGETS]
     sure = nearly_sure_target(numbers, swing)
-    return {**predict_trade(numbers, latest).iloc[0].to_dict(), "targets": targets,
-            "sure": {"target": sure, "missed": reach_target(numbers, swing, sure)[1]}}
+    return {**forecast_answer(predict_trade(numbers, latest).iloc[0]), "targets": targets,
+            "nearly_sure": {"target": sure, "missed": reach_target(numbers, swing, sure)[1]}}
 
 
 def share_answer(symbol, when):
@@ -185,7 +191,7 @@ def gold_answer(when):
     return {"price": now["price"], "world": now["world"], "rupee": now["rupee"], "duty": now["duty"], "moves": moves,
             "days": [[str(day.date()), round(price)] for day, price in recent["price"].items()],
             "history": [[str(day.date()), round(price)] for day, price in history["price"].items()],
-            "holds": {hold: gold.forecast(GOLD["holds"][str(hold)], features).iloc[0].to_dict() for hold in HOLDS}}
+            "holds": {hold: forecast_answer(gold.forecast(GOLD["holds"][str(hold)], features).iloc[0]) for hold in HOLDS}}
 
 
 # ---------- Web addresses ----------

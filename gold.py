@@ -10,6 +10,7 @@ import pandas as pd
 
 import data
 from model import chance
+from ranges import say_ranges
 
 WORLD, RUPEE = "GC=F", "INR=X"         # dollars per ounce in New York, and rupees per dollar
 TOKEN = "PAXG-USD"                     # backed by real gold and traded all day; moves the price on the page between updates
@@ -106,8 +107,5 @@ def make_gold_outcomes(table, hold):
 
 
 def forecast(numbers, features):
-    """Chance that gold is higher at the end, and the range that 8 in 10 changes should stay inside."""
-    out = pd.DataFrame({"chance": chance(numbers, features)})
-    for name, swings in numbers["range"].items():
-        out[name] = swings * features["swing_60d"]
-    return out
+    """Chance that gold is higher at the end, and the ranges of likely changes."""
+    return say_ranges(numbers["range"], features["swing_60d"]).assign(chance=chance(numbers, features))

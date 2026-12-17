@@ -12,7 +12,7 @@ const healthy = () => ({
   },
   world: { updated: "2026-12-17T07:47+05:30", companies: Array(44_000).fill([]) },
   quant: { newest: { saved: "2026-12-16T18:10+05:30", shares: Array(1000).fill([]) }, portfolio: { history: [["2026-12-15", 1_000_000], ["2026-12-16", 1_012_000]] } },
-  gold: { price: 125_000, history: days.map((day, i) => [day, 125_000 + i * 100]) },
+  gold: { price: 125_000, holds: { 5: { ranges: { 80: [-0.03, 0.04], 95: [-0.06, 0.07] } } }, history: days.map((day, i) => [day, 125_000 + i * 100]) },
   fund: days.map((day, i) => [day, (125_000 + i * 100) / 1200]),
   ticks: { all: 500, shares: new Set(Array.from({ length: 60 }, (_, i) => `S${i}.NS`)), others: new Set() },
 });
@@ -29,6 +29,10 @@ test("impossible share prices are noticed", () => {
   assert.match(problemsWhen(seen => { seen.market.shares[3].price = 0; }), /S3/);
   assert.match(problemsWhen(seen => { seen.market.shares[7].chance[10] = 1.4; }), /S7/);
   assert.match(problemsWhen(seen => { seen.market.shares.length = 50; }), /Only 50/);
+});
+test("an impossible price range is noticed", () => {
+  assert.match(problemsWhen(seen => { seen.gold.holds[5].ranges[95] = [0.07, -0.06]; }), /upside down/);
+  assert.match(problemsWhen(seen => { seen.gold.holds[5].ranges[95] = [null, undefined]; }), /upside down/);
 });
 test("a missing, old or short worldwide list is noticed", () => {
   assert.match(problemsWhen(seen => { seen.world = null; }), /not online/);

@@ -75,7 +75,7 @@ const figure = (name, value) => make("span", `${name} `, make("b", value));
 
 /**
  * Candles for the last `days` days. A rising day is hollow and a falling day is filled, so colour is not the only clue.
- * range = {hold, bad, middle, good} adds where the price may be when the trade ends.
+ * range = {hold, bad, middle, good, sure} adds where the price should be when the trade ends, `sure` times out of 100.
  */
 export function candles(share, days, range, text = price) {
   const from = Math.max(0, share.dates.length - days), cut = list => list.slice(from);
@@ -92,7 +92,7 @@ export function candles(share, days, range, text = price) {
     label: `Daily prices of ${share.name}, the last ${dates.length} market days`,
     describe: i => {
       if (i > last) return [make("b", `About ${day(all[i])}`),
-        `8 in 10 trades should be between ${price(bad[i - last])} and ${price(good[i - last])}`];
+        `${range.sure} times out of 100 it should be between ${price(bad[i - last])} and ${price(good[i - last])}`];
       const before = i ? close[i - 1] : share.close[from - 1];
       const moved = before ? close[i] / before - 1 : 0;
       if (share.onlyPrice && i === last) return [make("b", day(dates[i])), figure("Price", text(close[i])), make(`b.${direction(moved)}`, change(moved))];
@@ -147,13 +147,22 @@ export function lines({ dates, series, axis, value = rupees, label, marks = [], 
   });
 }
 
-/** Loss on the left, profit on the right, and a notch at the middle result. */
-export function reachBar(bad, middle, good, text) {
-  const low = Math.min(bad, 0), high = Math.max(good, 0), at = value => `${(value - low) / (high - low) * 100}%`;
-  const loss = make("i.loss"), gain = make("i.gain"), notch = make("i.notch");
-  loss.style.width = at(0);
-  gain.style.width = `${high / (high - low) * 100}%`;
-  notch.style.left = at(middle);
-  return make("div.reach", { role: "img", "aria-label": `8 in 10 results should be between ${text(bad)} and ${text(good)}, with ${text(middle)} in the middle` },
-    make("div.reach-bar", loss, gain, notch), make("div.reach-ends", make("b.down", text(bad)), make("span", `middle ${text(middle)}`), make("b.up", text(good))));
+/** Less on the left, more on the right. They meet at what you have now. The words come from the page. */
+export function reachBar(bad, good, words) {
+  const loss = make("i.loss"), gain = make("i.gain"), now = make("span.reach-now", words.now), start = `${-bad / (good - bad) * 100}%`;
+  loss.style.width = now.style.left = start;
+  return make("div.reach", now, make("div.reach-bar", loss, gain), make("div.reach-ends", make("b.down", words.bad), make("b.up", words.good)));
+}
+
+/** A number out of 100 as a bar. */
+export function chanceBar(value) {
+  const fill = make("i"), number = Math.round(value * 100);
+  fill.style.width = `${number}%`;
+  return make("span.chance-bar", fill, make("b", String(number)));
+}
+
+/** A hundred dots. The filled ones are the times it was right. */
+export function dots(value) {
+  const right = Math.round(value * 100);
+  return make("div.dots", { role: "img", "aria-label": `${right} of 100 dots are filled` }, Array.from({ length: 100 }, (_, i) => make(i < right ? "i.yes" : "i")));
 }

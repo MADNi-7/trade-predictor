@@ -10,7 +10,8 @@ gives the honest chance of a profit or a loss. It is an MCA final year project, 
 
 - **Today:** see the whole market in one picture, the biggest rises and falls, and the shares most likely to jump next.
 - **Shares:** search, sort and star 80 companies. Each has a candlestick chart and answers "what if I buy it?":
-  the chance of a profit, how much you could gain or lose, and the chance of reaching a target.
+  the two amounts your money should end between, how sure that is (80, 90 or 95 times out of 100), the chance of a profit,
+  and the chance of reaching a target.
 - **Whole world** (on the Shares page): search any company in 48 countries, and sort by size or by today's change. The
   500 biggest in the world and the 500 biggest in India have a chart. There are no forecasts here, because the model was
   tested only on Indian shares.
@@ -19,7 +20,7 @@ gives the honest chance of a profit or a loss. It is an MCA final year project, 
 - **Gold:** today's price for 24, 22 and 18 carat, why it went up or down, and where it may go. It can also tell you
   what your own gold is worth.
 - **Practice:** buy and sell with pretend money and follow the real result. Saved only in your browser.
-- **Record:** how often the forecasts were right on years they had never seen.
+- **Record:** how often the forecasts were right on years they had never seen, and how often simply waiting made a profit.
 
 Prices move by themselves while a page is open. There is a light theme, pink like the pages of a business newspaper, and
 a dark one. On a phone you can add Bhaav to the home screen, and it opens with the last prices even without internet.
@@ -37,13 +38,21 @@ Then open http://localhost:5000. The first start takes about half a minute, beca
 
 Tested on 2021 to 2026. To predict each year, the model learnt only from what had finished before that year began.
 
-**Shares: a trade after costs of 0.35%**
+**Shares: where the price will be.** Choose how sure the range should be. The more sure, the wider it is.
 
-| Held for | Right about profit or loss | Always giving the usual answer | Results inside the 80% range |
-|---|---|---|---|
-| 1 week | 53.0% | 52.8% | 80.4% |
-| 2 weeks | 51.0% | 50.3% | 80.1% |
-| 1 month | 50.7% | 53.3% | 80.2% |
+| Held for | "80 of 100" held | "90 of 100" held | "95 of 100" held | The 95 range is usually |
+|---|---|---|---|---|
+| 1 week | 81.5% | 91.0% | 95.7% | -8% to +8% |
+| 2 weeks | 81.2% | 90.9% | 95.8% | -11% to +12% |
+| 1 month | 81.3% | 91.0% | 95.7% | -15% to +18% |
+
+**Shares: profit or loss, after costs of 0.35%**
+
+| Held for | Right | Always giving the usual answer |
+|---|---|---|
+| 1 week | 53.0% | 52.8% |
+| 2 weeks | 51.0% | 50.3% |
+| 1 month | 50.7% | 53.3% |
 
 **Shares: selling early, at a target (held for up to 1 month)**
 
@@ -62,20 +71,23 @@ Tested on 2021 to 2026. To predict each year, the model learnt only from what ha
 | fell 2% or more at some point | 41.8% | 20.4% |
 | ended higher than it opened | 43.2% | 46.4% |
 
-**Gold: will it be higher?**
+**Gold**
 
-| After | Forecast right | Always saying "up" | Inside the 80% range |
-|---|---|---|---|
-| 1 week | 56.3% | 56.3% | 80.0% |
-| 2 weeks | 56.9% | 56.7% | 80.0% |
-| 1 month | 61.0% | 60.9% | 79.6% |
+| After | Up or down right | Always saying "up" | "80 of 100" held | "90 of 100" held | "95 of 100" held |
+|---|---|---|---|---|---|
+| 1 week | 56.3% | 56.3% | 79.6% | 88.2% | 93.9% |
+| 2 weeks | 56.9% | 56.7% | 78.8% | 89.5% | 94.2% |
+| 1 month | 61.0% | 60.9% | 78.4% | 89.9% | 95.4% |
 
 What this means:
 
 - **Nobody can promise a profit.** For shares, profit or loss is close to a coin flip. For gold, the forecast does no
   better than always saying "up".
 - **The ranges and target chances can be trusted.** They matched what really happened to within about 2 points. The
-  range is a little too narrow for calm shares (about 75% stayed inside) and too wide for jumpy ones (about 85%).
+  ranges hold equally well for calm and jumpy shares. For 79 of the 80 shares the 95 range held at least 91% of the time,
+  also over a month. BSE was the exception, with 86%.
+- **In a crash many shares leave the range at once.** Of the trades begun in February 2026 and held for a month, only 75%
+  stayed inside the 95 range.
 - **The daily list finds jumpy shares, not safe ones.** They are twice as likely as others to jump, and also to fall.
 - **Short trades lose to costs.** The average 1-week trade lost 0.10%, while the average 1-month trade made 1.12%.
 - **Fancier models did not help.** Boosted trees and deep learning (GRU) were compared on 2015 to 2020 and did no better
@@ -86,6 +98,22 @@ What this means:
 A 95% chance is possible only by selling at a tiny gain: from 2015 to 2026, a share held for up to 1 month reached +0.1%
 after costs 95.1% of the time. But the trades that missed lost 9.1% on average, so the average trade still lost 0.35%.
 Winning often is not the same as making money.
+
+### What did give 90 and 95%: waiting
+
+`longer.py` counts every purchase of the SENSEX since 1997, and one purchase a month of each of the 100 busiest shares on
+NSE since 2005, also of those that failed later. This many ended in a profit after costs:
+
+| Kept for | The SENSEX | One single share |
+|---|---|---|
+| 1 month | 57% | 51% |
+| 1 year | 71% | 56% |
+| 3 years | 90% | 61% |
+| 5 years | 95% | 62% |
+
+This is history and not a promise. The years hold only about 6 separate stretches of 5 years, and shares bought in Japan at
+the top in 1989 needed 34 years to come back. Of the single shares, 18% had lost half their value or more after 5 years.
+Dividends, fund fees and tax are not counted.
 
 ## The quantitative system
 
@@ -165,6 +193,8 @@ Philippines, Colombia, Peru and Russia. A few companies are still listed twice, 
 | `features.py` | Turns prices into what the model sees, and works out how each past trade ended |
 | `gold.py` | The gold price, the reasons it moved, and its forecast |
 | `model.py` | The prediction formulas |
+| `ranges.py` | The price ranges for 80, 90 and 95 of 100: how they are made and how often they held |
+| `longer.py` | Counts how often simply waiting ended in a profit |
 | `train.py`, `train_gold.py` | Test on unseen years, then train the final versions |
 | `compare_models.py` | Compares the simple model with boosted trees and deep learning |
 | `train_on_colab.ipynb` | All the training code in one notebook for Google Colab |

@@ -1,15 +1,17 @@
 // One share: its chart, and what may happen if you buy it.
-import { candles, reachBar } from "../charts.js";
-import { change, count, day, direction, longDay, marketHours, percent, price, rupees, shortName, signedRupees, time, todayInIndia } from "../format.js";
+import { candles, chanceBar, reachBar } from "../charts.js";
+import { change, count, day, direction, longDay, marketHours, ofHundred, percent, price, rupees, shortName, signedRupees, time, todayInIndia } from "../format.js";
 import { choice, live, make, section, table } from "../dom.js";
 import { calmly, isLive } from "../live.js";
 import { quote, readShare, save, saved, store } from "../store.js";
+import { howSure, sureChoice } from "../sure.js";
 import { addPractice } from "./practice.js";
 import { scoreFact } from "./quant.js";
 import { star } from "./shares.js";
 
 const SPANS = { 22: "1 month", 66: "3 months", 125: "6 months", 250: "1 year" };
 const ENOUGH_TRADES = 500;              // fewer past trades than this is too few to judge
+const MUCH_LESS = 4;                    // a share whose range held this many times less than promised gets a warning
 
 function yearRange(line) {
   const dot = make("i");
@@ -32,9 +34,9 @@ function facts(line, file, score) {
 }
 
 function verdict(chance) {
-  if (chance < 0.45) return "A loss is more likely than a profit.";
-  if (chance > 0.55) return "A profit is more likely than a loss.";
-  return "That is close to a coin flip.";
+  if (chance < 0.45) return "A loss is a little more likely than a profit.";
+  if (chance > 0.55) return "A profit is a little more likely than a loss.";
+  return "That is like tossing a coin.";
 }
 
 /**
@@ -58,38 +60,44 @@ export function moveCandle(file, now) {
   file.low[last] = Math.min(file.low[last], now);
 }
 
-/** The outcome of one trade, set out like a contract note. */
-function slip(file, line, { amount, hold }) {
-  const { chance, bad, middle, good, targets, sure } = file.holds[hold], { cost, holds, report } = store.setup;
-  const past = report.holds[hold].by_chance.find(group => group.low <= chance && chance < group.high);
-  const split = make("div.split", make("i"), make("i"));
-  split.firstChild.style.width = percent(chance, 1);
+/** The answer to "what if I buy it?", first in one look and then in numbers. */
+function answer(file, line, { amount, hold }) {
+  const { cost, holds, report } = store.setup, { chance, ranges, targets, nearly_sure: nearly } = file.holds[hold], test = report.holds[hold];
+  const sure = howSure(), [bad, good] = ranges[sure], tested = test.ranges[sure], alone = tested.by_share[line.symbol], started = file.unfinished || marketHours().open, harder = alone * 100 < sure - MUCH_LESS;
+  const past = test.by_chance.find(group => group.low <= chance && chance < group.high), profits = Math.round(chance * 100);
+  const split = make("div.split", { "aria-hidden": "true" }, make("i", `${profits} profit`), make("i", `${100 - profits} loss`));
+  split.firstChild.style.width = `${profits}%`;
   const done = make("p.note", { role: "status" });
   const practise = make("button.solid", { type: "button", onclick: () => {
     addPractice({ symbol: line.symbol, amount, hold, price: line.price, when: store.market.updated, chance });
     done.replaceChildren(`Added at ${price(line.price)}. `, make("a", { href: "#/practice" }, "See your practice trades"));
   } }, "Try it with pretend money");
-
   const average = ({ target, chance: reach, missed }) => reach * target + (1 - reach) * missed;
-  const chanceBar = value => { const fill = make("i"); fill.style.width = percent(value); return make("span.chance-bar", fill, make("b", percent(value))); };
-  const sureAverage = 0.95 * sure.target + 0.05 * sure.missed;
+  const nearlyAverage = 0.95 * nearly.target + 0.05 * nearly.missed;
+
   return [
     make("div.slip",
-      make("div", make("p.huge", percent(chance)), make("p", make("b", "chance of a profit. "), verdict(chance)), split,
-        make("p.note", past && past.trades >= ENOUGH_TRADES
-          ? `In the test years, ${percent(past.happened)} of the ${count(past.trades)} trades with a score like this made a profit.`
-          : "Too few trades in the test years had a score like this to judge it.")),
       make("div",
-        make("p", `Buy ${rupees(amount)} of ${shortName(line.name)} ${file.unfinished || marketHours().open ? "at today’s opening price" : "when the market next opens"}, sell ${holds[hold]} later. 8 in 10 trades like this should end inside this range:`),
-        reachBar(amount * bad, amount * middle, amount * good, signedRupees),
-        make("p.note", `About ${rupees(amount * cost)} of costs is already taken off.`), practise, done)),
-    section("What if you sell early, at a target?",
-      table(["Sell when you are up", "Chance of getting there", "If it never does", "Average trade"], targets.map(row => [
-        `${percent(row.target)} (${rupees(amount * row.target)})`, chanceBar(row.chance),
+        make("p", `If you put ${rupees(amount)} in ${shortName(line.name)} for ${holds[hold]}, you should get back between`),
+        make("p.answer", `${rupees(amount * (1 + bad))} and ${rupees(amount * (1 + good))}`),
+        reachBar(bad, good, { now: `you put in ${rupees(amount)}`, bad: `${rupees(-amount * bad)} less`, good: `${rupees(amount * good)} more` }),
+        make("p", make("b", harder ? `We aim for ${sure} times out of 100, but this share is harder to judge. ` : `This should be right ${sure} times out of 100. `), `In our test on 2021 to 2026 it was right ${ofHundred(tested.inside)} times for all shares${alone ? `, ${harder ? "but only" : "and"} ${ofHundred(alone)} for this one` : ""}.`),
+        make("p.note", `The other times it ends outside, sometimes far outside. Being more sure means a wider range. Counted from ${started ? "today’s" : "the next"} opening price, with about ${rupees(amount * cost)} of costs taken off.`)),
+      make("div",
+        make("p", "Will it be a profit?"),
+        make("p.answer", ofHundred(chance)), split,
+        make("p", `${verdict(chance)} Nobody can know this for one share.`),
+        make("p.note", past && past.trades >= ENOUGH_TRADES ? `In the test, ${ofHundred(past.happened)} such trades made a profit.` : "Too few trades in the test were like this one to judge it."),
+        practise, done)),
+    make("p.after-slip", "Want a profit 95 times out of 100? No forecast can give you that. Waiting for years has. ", make("a", { href: "#/record" }, "See what history says")),
+    section("What if you sell as soon as you are up?",
+      table(["Sell when you are up", "How many of 100 get there", "The others end at", "Average of all"], targets.map(row => [
+        `${rupees(amount * row.target)} (${percent(row.target)})`, chanceBar(row.chance),
         signedRupees(amount * row.missed), make(`b.${direction(average(row))}`, signedRupees(amount * average(row)))]), "targets"),
-      make("p.note", sure.target > 0
-        ? `Want a 95% chance? Then the target can be only ${rupees(amount * sure.target)}. The 1 trade in 20 that misses loses about ${rupees(-amount * sure.missed)}, so the average trade still ${sureAverage < 0 ? "loses" : "makes"} ${rupees(Math.abs(amount * sureAverage))}. Winning often is not the same as making money.`
-        : `No target has a 95% chance here. In ${holds[hold]}, even a tiny gain is missed more than 1 time in 20 once costs are paid.`)),
+      make("p", "Small gains are reached often, but the trades that miss lose more than that. Winning often is not the same as making money."),
+      make("p.note", nearly.target > 0
+        ? `To get there 95 times out of 100, you could ask for a gain of only ${rupees(amount * nearly.target)}. The other 5 lose about ${rupees(-amount * nearly.missed)} each, so the average trade still ${nearlyAverage < 0 ? "loses" : "makes"} ${rupees(Math.abs(amount * nearlyAverage))}.`
+        : `Here not even a tiny gain is reached 95 times out of 100 in ${holds[hold]}, once costs are paid.`)),
   ];
 }
 
@@ -101,10 +109,11 @@ export default async function share(symbol, signal) {
   const chart = make("div"), result = make("div", { "aria-live": "polite" });
 
   const drawChart = () => {
-    const { bad, middle, good } = file.holds[trade.hold], { cost } = store.setup;
-    chart.replaceChildren(candles(file, span, { hold: Number(trade.hold), bad: bad + cost, middle: middle + cost, good: good + cost }));
+    const { middle, ranges } = file.holds[trade.hold], { cost, holds } = store.setup, sure = howSure(), [bad, good] = ranges[sure];
+    chart.replaceChildren(candles(file, span, { hold: Number(trade.hold), bad: bad + cost, middle: middle + cost, good: good + cost, sure }),
+      make("p.note", `The grey shape shows where the price should be, up to ${holds[trade.hold]} from now, ${sure} times out of 100.`));
   };
-  const drawResult = () => result.replaceChildren(...slip(file, line, trade).flat());
+  const drawResult = () => result.replaceChildren(...answer(file, line, trade));
   const amount = make("input", { id: "amount", type: "number", inputMode: "numeric", min: 1000, max: 10000000, step: "any", value: trade.amount,
     oninput: () => {
       warning.hidden = amount.checkValidity();
@@ -131,7 +140,8 @@ export default async function share(symbol, signal) {
     chart, facts(line, file, score),
     section("What if you buy?",
       make("div.filters", make("label.pick", make("span", "Amount in rupees"), amount),
-        choice("Keep it for", store.setup.holds, trade.hold, value => { trade.hold = Number(value); save("trade", trade); drawChart(); drawResult(); })),
+        choice("Keep it for", store.setup.holds, trade.hold, value => { trade.hold = Number(value); save("trade", trade); drawChart(); drawResult(); }),
+        sureChoice(() => { drawChart(); drawResult(); })),
       warning, result),
     make("p.note", `Chances use prices up to the close on ${longDay(file.unfinished || file.onlyPrice ? file.dates.at(-2) : file.dates.at(-1))}. They change once a day.`)];
 }

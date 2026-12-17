@@ -64,11 +64,16 @@ export function dutyShift(history, fund) {
   return middle(ratios.slice(-3)) / middle(ratios.slice(0, 20)) - 1;
 }
 
-async function read(name) {
-  try {
-    const reply = await fetch(`${SITE}${name}?check=${Date.now()}`);
-    return reply.ok ? reply : null;
-  } catch { return null; }
+/** Reads a file of the website. One failed answer proves nothing, so it asks three times. */
+export async function read(name, pauses = [4000, 15000, 0]) {
+  for (const pause of pauses) {
+    try {
+      const reply = await fetch(`${SITE}${name}?check=${Date.now()}`);
+      if (reply.ok) return reply;
+    } catch { /* ask again */ }
+    await new Promise(done => setTimeout(done, pause));
+  }
+  return null;
 }
 const readJson = async name => (await read(`api/${name}.json`))?.json().catch(() => null);
 

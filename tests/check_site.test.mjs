@@ -1,7 +1,7 @@
 // Makes sure the website check really notices problems.  Run:  node --test tests/*.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dutyShift, findProblems } from "../check_site.mjs";
+import { dutyShift, findProblems, read } from "../check_site.mjs";
 
 const days = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 9, 1 + i)).toISOString().slice(0, 10));
 const healthy = () => ({
@@ -50,4 +50,14 @@ test("a change in import duty is noticed", () => {
   seen.fund = seen.fund.map(([day, price], i) => [day, i >= 37 ? price * 1.06 / 1.15 : price]);     // duty cut from 15% to 6%
   assert.ok(dutyShift(seen.gold.history, seen.fund) < -0.07);
   assert.match(findProblems(seen).join(" "), /Import duty has probably changed/);
+});
+test("one failed answer is not an alarm, but three are", async () => {
+  const real = globalThis.fetch;
+  let asked = 0;
+  try {
+    globalThis.fetch = async () => { asked += 1; if (asked === 1) throw new Error("no connection"); return { ok: asked >= 3 }; };
+    assert.ok((await read("style.css", [0, 0, 0])).ok);
+    globalThis.fetch = async () => ({ ok: false });
+    assert.equal(await read("style.css", [0, 0, 0]), null);
+  } finally { globalThis.fetch = real; }
 });

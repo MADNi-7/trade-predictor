@@ -1,168 +1,168 @@
 {
  "started": "2026-12-17",
- "last_day": "2026-12-30",
- "days": 9,
+ "last_day": "2026-12-31",
+ "days": 10,
  "cash": 265.8496523818394,
  "held": {
   "SHREEJISPG.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 19482.138798251683
+   "value": 18508.099954862922
   },
   "ANANDRATHI.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24477.80852759513
+   "value": 24726.06216377764
   },
   "GCSL.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 14079.81000864824
+   "value": 12672.524137292306
   },
   "LALPATHLAB.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24296.921037490407
+   "value": 24489.851598270474
   },
   "GLAND.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24915.57739558917
+   "value": 24960.665490661137
   },
   "ORIENTHOT.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 25774.504741677596
+   "value": 25751.96790893305
   },
   "AUROPHARMA.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 25277.27087405467
+   "value": 24947.67985900238
   },
   "CEIGALL.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24077.49970874786
+   "value": 24032.1511033376
   },
   "DRREDDY.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 23722.55844862391
+   "value": 23541.71668188529
   },
   "ADANIPORTS.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24719.904141285315
+   "value": 25016.11214297828
   },
   "INDHOTEL.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 25134.28011111111
+   "value": 25641.399206169976
   },
   "FEDERALBNK.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24724.80172413793
+   "value": 24599.38606321839
   },
   "PETRONET.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 25079.66937572033
+   "value": 25218.12816585507
   },
   "KAJARIACER.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24506.511450692786
+   "value": 24330.477598930123
   },
   "JSWSTEEL.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24355.160056909946
+   "value": 24739.37512263078
   },
   "ALIVUS.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 27104.088703211157
+   "value": 27713.24937744575
   },
   "NYKAA.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 25091.13091964593
+   "value": 25208.808086201898
   },
   "GAIL.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 23759.29242167151
+   "value": 24208.231149686406
   },
   "TFCILTD.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 18603.078454140123
+   "value": 14883.058581541622
   },
   "KPIL.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24014.754830330632
+   "value": 24191.083897772944
   },
   "TORNTPHARM.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24801.739838957063
+   "value": 24789.78719325154
   },
   "SHYAMMETL.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 23987.46511705736
+   "value": 23782.834945921884
   },
   "SBIN.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24618.510443615047
+   "value": 24878.08904094946
   },
   "TITAN.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 25422.317488258654
+   "value": 25028.93643093196
   },
   "METROPOLIS.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 26094.74355339807
+   "value": 26664.716088224217
   },
   "MBAPL.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 25066.221457465548
+   "value": 26290.185499748564
   },
   "VARROC.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24893.665426854295
+   "value": 25388.546771099755
   },
   "KOTAKBANK.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24244.67538474408
+   "value": 24982.12077648435
   },
   "NITINSPIN.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 23873.032079047345
+   "value": 23982.11642287234
   },
   "ZYDUSLIFE.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24311.625
+   "value": 24116.238805970148
   },
   "INDIANB.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 23151.84251070178
+   "value": 23431.915618007846
   },
   "PNB.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24921.231151062228
+   "value": 24791.70292536571
   },
   "RADICO.NS": {
    "since": "2026-12-18",
@@ -172,40 +172,130 @@
   "ICICIBANK.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24235.562759867436
+   "value": 24412.970218889473
   },
   "AJANTPHARM.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24768.498877773243
+   "value": 24752.119928833727
   },
   "LENSKART.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 25636.05652382359
+   "value": 24810.196984801085
   },
   "IPCALAB.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24072.015693924677
+   "value": 23983.355734646768
   },
   "KRISHANA.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 25312.30967916084
+   "value": 25920.74558327235
   },
   "JSWCEMENT.NS": {
    "since": "2026-12-18",
    "paid": 25000.0,
-   "value": 24758.56664244489
+   "value": 25788.572396478423
   },
   "LGEINDIA.NS": {
    "since": "2026-12-24",
    "paid": 24734.15034761816,
-   "value": 24450.32220035458
+   "value": 24710.998878974762
   }
  },
- "orders": null,
+ "orders": {
+  "after": "2026-12-31",
+  "saved": "2026-12-31T16:22+05:30",
+  "wanted": [
+   "ANANDRATHI.NS",
+   "LALPATHLAB.NS",
+   "GLAND.NS",
+   "ORIENTHOT.NS",
+   "AUROPHARMA.NS",
+   "CEIGALL.NS",
+   "DRREDDY.NS",
+   "ADANIPORTS.NS",
+   "INDHOTEL.NS",
+   "FEDERALBNK.NS",
+   "PETRONET.NS",
+   "KAJARIACER.NS",
+   "JSWSTEEL.NS",
+   "ALIVUS.NS",
+   "NYKAA.NS",
+   "GAIL.NS",
+   "KPIL.NS",
+   "TORNTPHARM.NS",
+   "SHYAMMETL.NS",
+   "SBIN.NS",
+   "TITAN.NS",
+   "METROPOLIS.NS",
+   "MBAPL.NS",
+   "VARROC.NS",
+   "KOTAKBANK.NS",
+   "NITINSPIN.NS",
+   "ZYDUSLIFE.NS",
+   "INDIANB.NS",
+   "PNB.NS",
+   "RADICO.NS",
+   "ICICIBANK.NS",
+   "AJANTPHARM.NS",
+   "LENSKART.NS",
+   "IPCALAB.NS",
+   "KRISHANA.NS",
+   "JSWCEMENT.NS",
+   "LGEINDIA.NS",
+   "MARICO.NS",
+   "MANOMAY.NS",
+   "HAL.NS"
+  ],
+  "busy_place": {
+   "TORNTPHARM.NS": 120,
+   "MARICO.NS": 144,
+   "METROPOLIS.NS": 656,
+   "KPIL.NS": 563,
+   "ORIENTHOT.NS": 865,
+   "PETRONET.NS": 272,
+   "ADANIPORTS.NS": 42,
+   "FEDERALBNK.NS": 105,
+   "TFCILTD.NS": 125,
+   "VARROC.NS": 624,
+   "GLAND.NS": 201,
+   "MBAPL.NS": 619,
+   "GAIL.NS": 136,
+   "HAL.NS": 40,
+   "LALPATHLAB.NS": 316,
+   "JSWCEMENT.NS": 600,
+   "PNB.NS": 101,
+   "AJANTPHARM.NS": 394,
+   "SBIN.NS": 7,
+   "GCSL.NS": 401,
+   "SHYAMMETL.NS": 338,
+   "RADICO.NS": 142,
+   "KOTAKBANK.NS": 13,
+   "ICICIBANK.NS": 3,
+   "INDIANB.NS": 166,
+   "INDHOTEL.NS": 85,
+   "MANOMAY.NS": 977,
+   "AUROPHARMA.NS": 121,
+   "IPCALAB.NS": 321,
+   "SHREEJISPG.NS": 254,
+   "ALIVUS.NS": 549,
+   "KAJARIACER.NS": 417,
+   "ZYDUSLIFE.NS": 158,
+   "NYKAA.NS": 127,
+   "ANANDRATHI.NS": 299,
+   "LENSKART.NS": 53,
+   "NITINSPIN.NS": 894,
+   "CEIGALL.NS": 759,
+   "LGEINDIA.NS": 256,
+   "TITAN.NS": 43,
+   "KRISHANA.NS": 559,
+   "JSWSTEEL.NS": 97,
+   "DRREDDY.NS": 72
+  }
+ },
  "history": [
   [
    "2026-12-17",
@@ -259,6 +349,12 @@
    "2026-12-30",
    966707,
    23443.05,
+   40
+  ],
+  [
+   "2026-12-31",
+   966776,
+   23642.85,
    40
   ]
  ],
